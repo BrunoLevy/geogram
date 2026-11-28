@@ -241,16 +241,6 @@ namespace GEO {
 					<< std::endl;
 	    }
 	}
-	/* {
-	    Stopwatch W("close",verbose_);
-	    while(close_cells()) {
-		if(verbose_) {
-		    Logger::out("delaunay")
-			<< diagram_->nb_tets() << " tetrahedra"
-			<< std::endl;
-		}
-	    }
-	} */
 	{
 	    Stopwatch W("skel",verbose_);
 	    diagram_->compute_skeleton(nb_atoms_);
@@ -285,71 +275,6 @@ namespace GEO {
 	if(draw_mode_ == DRAW_MESH) {
 	    draw_mode_ = DRAW_MSS;
 	}
-    }
-
-    bool Molecule::close_cells() {
-	vector<vec3> new_points;
-	for(index_t t: diagram_->tets()) {
-	    if(diagram_->tet_is_finite(t)) {
-		continue;
-	    }
-	    for(index_t lf=0; lf<4; ++lf) {
-		if(diagram_->tet_vertex(t,lf) == NO_INDEX) {
-		    index_t v1 = diagram_->tet_facet_vertex(t,lf,0);
-		    index_t v2 = diagram_->tet_facet_vertex(t,lf,1);
-		    index_t v3 = diagram_->tet_facet_vertex(t,lf,2);
-		    if(is_atom(v1) || is_atom(v2) || is_atom(v3)) {
-			vec3 p1 = diagram_->vertex(v1);
-			vec3 p2 = diagram_->vertex(v2);
-			vec3 p3 = diagram_->vertex(v3);
-			double w1 = diagram_->weight(v1);
-			double w2 = diagram_->weight(v2);
-			double w3 = diagram_->weight(v3);
-			vec3 g = (1.0/3.0)*(p1+p2+p3);
-			vec3 N = normalize(cross(p3-p1,p2-p1));
-			double Ag = distance2(g,p1);
-			double Acc = geo_sqr(
-			    4.0 * r_max_ * r_max_ / shrink_factor_
-			);
-			while(Acc < Ag) {
-			    Acc += 0.5;
-			}
-			double Bcc = ::sqrt(Acc - Ag);
-			vec3 cc = g + Bcc * N;
-			double w = r_min_ / 5.0;
-			vec3 p = cc - (w/w1)*(p1-cc)
-			    - (w/w2)*(p2-cc)
-			    - (w/w3)*(p3-cc);
-			// Do not add points directly, because this may
-			// cause atom_pos_ reallocation, and wreck
-			// diagram_ (that keeps a pointer to it), so we
-			// store the new points in a temporary vector
-			// instead.
-			new_points.push_back(p);
-		    }
-		    break;
-		}
-	    }
-	}
-	if(new_points.size() != 0) {
-	    for(vec3 p: new_points) {
-		double w = r_min_ / 5.0;
-		atom_pos_.push_back(p);
-		atom_weight_.push_back(w);
-	    }
-	    if(verbose_) {
-		Logger::out("close") << "Adding "
-				     << atom_pos_.size() - nb_atoms()
-				     << " points" << std::endl;
-	    }
-	    diagram_ = new PowerDiagram();
-	    geo_debug_assert(atom_weight_.size() == atom_pos_.size());
-	    diagram_->set_vertices(atom_pos_.size(), atom_pos_[0].data());
-	    diagram_->set_weights(atom_weight_.data());
-	    diagram_->compute();
-	    return true;
-	}
-	return false;
     }
 
     void Molecule::update_cells() {
@@ -1026,9 +951,6 @@ namespace GEO {
     void Molecule::MixedComplexCells::clear() {
 	cell_facet_ptr_.resize(0);
 	cell_facet_ptr_.push_back(0);
-	cell_facet_vertex_ptr_.resize(0);
-	cell_facet_vertex_ptr_.push_back(0);
-	cell_facet_vertex_.resize(0);
 	cell_facet_plane_.resize(0);
 	cell_eqn_1_.resize(0);
 	cell_eqn_2_.resize(0);
@@ -1115,73 +1037,25 @@ namespace GEO {
 	molecule_.nb_quadrics_ += nb_cells();
     }
 
-    void Molecule::MixedComplexCells::draw_cell(index_t c) const {
-	// send cell equation through tex coord and vertex normal.
-	glupTexCoord4fv(cell_eqn_1_[c].data());
-	glupNormal4fv(cell_eqn_2_[c].data());
-	for(index_t f: cell_facets(c)) {
-	    // triangulates the facet on the fly
-	    bool has_v1 = false;
-	    bool has_v2 = false;
-	    vec3f v1;
-	    vec3f v2;
-	    for(vec3f v: cell_facet_vertices(f)) {
-		if(!has_v1) {
-		    has_v1 = true;
-		    v1 = v;
-		} else if(!has_v2) {
-		    has_v2 = true;
-		    v2 = v;
-		} else {
-		    glupVertex3fv(v1.data());
-		    glupVertex3fv(v2.data());
-		    glupVertex3fv(v.data());
-		    v2 = v;
-		}
-	    }
-	}
-    }
-
-    inline vec4 triangle_plane(vec3 p1, vec3 p2, vec3 p3) {
-	vec3 N = normalize(cross(p2-p1, p3-p1));
-	return vec4(N, -dot(N,p1));
-    }
-
     void Molecule::MixedComplexCells::add_shrunk_power_facet(
 	index_t h0, bool flipped
     ) {
-	if(!store_mesh_) {
-	    index_t v1 = diagram().halfedge_v(h0,0);
-	    index_t v2 = diagram().halfedge_v(h0,1);
-	    index_t t = NO_INDEX;
-	    index_t h = h0;
-	    do {
-		index_t ht = diagram().halfedge_t(h);
-		if(!diagram().tet_is_infinite(ht)) {
-		    t = ht;
-		    break;
-		}
-		h = diagram().next_halfedge_around_edge(h, v1, v2);
-	    } while(h != h0);
-	    geo_debug_assert(t != NO_INDEX);
-	    vec3 p = molecule_.mixed_vertex({v1,t});
-	    vec3 N = normalize(diagram().vertex(v2) - diagram().vertex(v1));
-	    add_facet_plane(vec4(N,-dot(N,p)), flipped);
-	    return;
-	}
-	if(flipped) {
-	    h0 = diagram().halfedge_flip(h0);
-	}
 	index_t v1 = diagram().halfedge_v(h0,0);
 	index_t v2 = diagram().halfedge_v(h0,1);
+	index_t t = NO_INDEX;
 	index_t h = h0;
-	begin_facet();
 	do {
-	    index_t t = diagram().halfedge_t(h);
-	    add_vertex({flipped ? v2 : v1,t});
+	    index_t ht = diagram().halfedge_t(h);
+	    if(!diagram().tet_is_infinite(ht)) {
+		t = ht;
+		break;
+	    }
 	    h = diagram().next_halfedge_around_edge(h, v1, v2);
 	} while(h != h0);
-	end_facet();
+	geo_debug_assert(t != NO_INDEX);
+	vec3 p = molecule_.mixed_vertex({v1,t});
+	vec3 N = normalize(diagram().vertex(v2) - diagram().vertex(v1));
+	add_facet_plane(vec4(N,-dot(N,p)), flipped);
     }
 
     void Molecule::MixedComplexCells::add_quad_facet(index_t h, bool flipped) {
@@ -1190,42 +1064,31 @@ namespace GEO {
 	index_t v2 = diagram().halfedge_v(h,1);
 	index_t t1 = diagram().halfedge_t(h);
 	index_t t2 = diagram().tet_adjacent(t1,lf1);
-	if(!store_mesh_) {
-	    index_t w1 = diagram().tet_facet_vertex(t1,lf1,0);
-	    index_t w2 = diagram().tet_facet_vertex(t1,lf1,1);
-	    index_t w3 = diagram().tet_facet_vertex(t1,lf1,2);
-	    vec3 Nt1 = cross(
-		diagram().vertex(w2)-diagram().vertex(w1),
-		diagram().vertex(w3)-diagram().vertex(w1)
-	    );
-	    vec3 N = cross(
-		Nt1, diagram().vertex(v2)-diagram().vertex(v1)
-	    );
-	    N = normalize(N);
-	    geo_debug_assert(
-		diagram().tet_is_finite(t1) ||
-		diagram().tet_is_finite(t2)
-	    );
-	    vec3 p =
-		diagram().tet_is_finite(t1)     ?
-		molecule_.mixed_vertex({v1,t1}) :
-		molecule_.mixed_vertex({v1,t2}) ;
-	    add_facet_plane(vec4(N,-dot(N,p)), flipped);
-	    return;
-	}
-	begin_facet();
-	if(flipped) {
-	    add_vertex({v2,t1});
-	    add_vertex({v2,t2});
-	    add_vertex({v1,t2});
-	    add_vertex({v1,t1});
-	} else {
-	    add_vertex({v1,t1});
-	    add_vertex({v1,t2});
-	    add_vertex({v2,t2});
-	    add_vertex({v2,t1});
-	}
-	end_facet();
+	index_t w1 = diagram().tet_facet_vertex(t1,lf1,0);
+	index_t w2 = diagram().tet_facet_vertex(t1,lf1,1);
+	index_t w3 = diagram().tet_facet_vertex(t1,lf1,2);
+	vec3 Nt1 = cross(
+	    diagram().vertex(w2)-diagram().vertex(w1),
+	    diagram().vertex(w3)-diagram().vertex(w1)
+	);
+	vec3 N = cross(
+	    Nt1, diagram().vertex(v2)-diagram().vertex(v1)
+	);
+	N = normalize(N);
+	geo_debug_assert(
+	    diagram().tet_is_finite(t1) ||
+	    diagram().tet_is_finite(t2)
+	);
+	vec3 p =
+	    diagram().tet_is_finite(t1)     ?
+	    molecule_.mixed_vertex({v1,t1}) :
+	    molecule_.mixed_vertex({v1,t2}) ;
+	add_facet_plane(vec4(N,-dot(N,p)), flipped);
+    }
+
+    inline vec4 triangle_plane(vec3 p1, vec3 p2, vec3 p3) {
+	vec3 N = normalize(cross(p2-p1, p3-p1));
+	return vec4(N, -dot(N,p1));
     }
 
     void Molecule::MixedComplexCells::add_shrunk_tet_facet(
@@ -1234,26 +1097,12 @@ namespace GEO {
 	index_t v1 = diagram().tet_facet_vertex(t, lf, 0);
 	index_t v2 = diagram().tet_facet_vertex(t, lf, 1);
 	index_t v3 = diagram().tet_facet_vertex(t, lf, 2);
-	if(!store_mesh_) {
-	    vec4 P = triangle_plane(
-		molecule_.mixed_vertex({v1,t}),
-		molecule_.mixed_vertex({v2,t}),
-		molecule_.mixed_vertex({v3,t})
-	    );
-	    add_facet_plane(P, flipped);
-	    return;
-	}
-	begin_facet();
-	if(flipped) {
-	    add_vertex({v3,t});
-	    add_vertex({v2,t});
-	    add_vertex({v1,t});
-	} else {
-	    add_vertex({v1,t});
-	    add_vertex({v2,t});
-	    add_vertex({v3,t});
-	}
-	end_facet();
+	vec4 P = triangle_plane(
+	    molecule_.mixed_vertex({v1,t}),
+	    molecule_.mixed_vertex({v2,t}),
+	    molecule_.mixed_vertex({v3,t})
+	);
+	add_facet_plane(P, flipped);
     }
 
 /**************************************************************/

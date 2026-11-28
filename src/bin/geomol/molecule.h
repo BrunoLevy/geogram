@@ -189,22 +189,12 @@ namespace GEO {
 	 * \brief Tests whether a vertex is an atom or an additional point
 	 * \param[in] v a global vertex index
 	 * \retval true if \v corresponds to an atom of the molecule
-	 * \retval false if \v is a point that was inserted to close the infinite
-	 *  cells
-	 * \see close_cells()
+	 * \retval false if \v is the vertex at infinity (or an additional vertex
+	 *  add to close the cells, but we don't do that anymore).
 	 */
 	bool is_atom(index_t v) const {
 	    return v < nb_atoms_;
 	}
-
-	/**
-	 * \brief Inserts additional points in the diagram to close all
-	 *  the cells incident to real atoms
-	 * \details One needs to call the function until it returns false
-	 * \retval true if the diagram was changed
-	 * \retval false if all the cells are closed already
-	 */
-	bool close_cells();
 
 	/**
 	 * \brief Copies the cells from the power diagram to the
@@ -235,43 +225,6 @@ namespace GEO {
 	/**
 	 * \brief A familly of cells of the mixed complex.
 	 * \details Stores all the polygons in compressed row storage.
-	 *  It has a simple API for constructing them and for traversing them,
-	 *  as well as a function to compute the clipping planes and sending
-	 *  them to the GPU, and a function draw() to render them / raytrace the
-	 *  skin surface using a GPU program.
-	 *  The cells are constructed as follows, by Molecule::update_X_cells()
-	 *   (where X is one of S0,H1,H2,S3):
-	 *  \code
-	 *     cells.begin_X_cell(...);
-	 *        cells.begin_facet();
-	 *            cells.add_vertex({v,t});
-	 *            cells.add_vertex({v,t});
-	 *            ...
-	 *        cells.end_facet();
-	 *        cells.begin_facet();
-	 *            cells.add_vertex({v,t});
-	 *            cells.add_vertex({v,t});
-	 *            ...
-	 *        cells.end_facet();
-	 *     cells.end_cell();
-	 *     cells.begin_X_cell(...);
-	 *        ...
-	 *     cells.end_cell();
-	 *     ...
-	 *  \endcode
-	 *  where:
-	 *   - cells is a MixedComplexCells object
-	 *   - begin_X_cell() is begin_S_cell() (sphere) or begin_H_cell()
-	 *      (hyperboloid).
-	 *  The cells are traversed as follows:
-	 *  \code
-	 *    for(index_t c: cells) {
-	 *      for(index_t f: cells.facets(c)) {
-	 *         for(vec3f p: cells.vertices(f)) {
-	 *         }
-	 *      }
-	 *    }
-	 *  \endcode
 	 */
 
 	class MixedComplexCells {
@@ -337,42 +290,16 @@ namespace GEO {
 
 
 	    void end_cell() {
-		// -1 because count intervals instead of count bounds--------.
+		//??? -1 because count intervals instead of count bounds--------.
 		//                                                           v
-		index_t total_nb_cell_facets = cell_facet_vertex_ptr_.size()-1;
+		index_t total_nb_cell_facets = cell_facet_plane_.size();
 		cell_facet_ptr_.push_back(total_nb_cell_facets);
 	    }
 
-	    void begin_facet() {  } // yes, does nothing, but it's nicer with it.
-
-	    // version to be called when store_mesh_ is set, computes
-	    // clipping planes from mesh facet vertices
-	    void end_facet() {
-		geo_debug_assert(store_mesh_);
-		cell_facet_vertex_ptr_.push_back(cell_facet_vertex_.size());
-		auto it = cell_facet_vertex_.rbegin();
-		vec3f p[3] = {*(it+2), *(it+1), *it};
-		vec3f n = cross(p[1]-p[0],p[2]-p[0]);
-		cell_facet_plane_.emplace_back(n,-dot(n,p[0]));
-	    }
-
-	    void add_vertex_by_point(vec3f p) {
-		cell_facet_vertex_.push_back(p);
-	    }
-
-	    void add_vertex(mixed_vertex_id V) {
-		add_vertex_by_point(vec3f(molecule_.mixed_vertex(V)));
-	    }
-
-	    // version to be called when store_mesh_ is not set, takes
-	    // clipping planes as argument
 	    void add_facet_plane(vec4 P, bool flipped = false) {
-		begin_facet(); // does nothing but in case we change our mind...
-		geo_debug_assert(!store_mesh_);
 		if(flipped) {
 		    P = -P;
 		}
-		cell_facet_vertex_ptr_.push_back(cell_facet_vertex_.size());
 		cell_facet_plane_.push_back(vec4f(P));
 	    }
 
@@ -388,18 +315,6 @@ namespace GEO {
 	    auto cell_facets(index_t c) const {
 		geo_debug_assert(c < nb_cells());
 		return index_range(cell_facet_ptr_[c], cell_facet_ptr_[c+1]);
-	    }
-
-	    auto cell_facet_vertices(index_t f) const {
-		geo_debug_assert(f+1 < cell_facet_vertex_ptr_.size());
-		return transform_range(
-		    index_range(
-			cell_facet_vertex_ptr_[f],
-			cell_facet_vertex_ptr_[f+1]
-		    ), [this](index_t v) -> vec3f {
-			return cell_facet_vertex_[v];
-		    }
-		);
 	    }
 
 	    auto cell_planes(index_t c) const {
@@ -484,11 +399,9 @@ namespace GEO {
 	    /*************************************************/
 
 	protected:
-	    /**
-	     * \brief Used internally by draw()
-	     */
-	    void draw_cell(index_t c) const;
-	    const PowerDiagram& diagram() const { return *(molecule_.diagram_); }
+	    const PowerDiagram& diagram() const {
+		return *(molecule_.diagram_);
+	    }
 
 	    /**
 	     * \brief Binds a buffer object to the specified texture unit
@@ -516,17 +429,9 @@ namespace GEO {
 	private:
 	    Molecule& molecule_;
 
-	    // Dual-level compressed row storage
-	    // Groumf, I should only store n-sided facets like that, and
-	    // do something smarter to speed-up display... Let us think a little
-	    // bit more about it...
-	    // Well, let us keep moving forward for now!
-	    // Anyway, in the end we'll use simple imposters instead of rendering
-	    // the mixed complex cells.
+	    // Compressed row storage
 	    vector<index_t> cell_facet_ptr_;
 	    vector<vec4f>   cell_facet_plane_;
-	    vector<index_t> cell_facet_vertex_ptr_;
-	    vector<vec3f> cell_facet_vertex_;
 
 	    /**
 	     * \brief Quadric equation
@@ -556,8 +461,6 @@ namespace GEO {
 	    vec3 color_ = {1.0, 1.0, 1.0};
 	    GLuint program_ = 0;
 	    bool visible_ = true;
-
-	    bool store_mesh_ = false;
 	};
 
 	const MixedComplexCells& cells(index_t type) const {
