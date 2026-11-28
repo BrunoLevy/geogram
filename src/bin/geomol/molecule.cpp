@@ -282,6 +282,28 @@ namespace GEO {
 	    cells_[c].clear();
 	}
 
+
+	{
+	    Stopwatch W("S0 cells", verbose_); // 0.055s
+	    update_S0_cells();
+	}
+
+	{
+	    Stopwatch W("H1 cells", verbose_); // 0.417s
+	    update_H1_cells();
+	}
+
+	{
+	    Stopwatch W("H2 cells", verbose_); // 0.65s
+	    update_H2_cells();
+	}
+
+	{
+	    Stopwatch W("S3 cells", verbose_); // 0.094s
+	    update_S3_cells();
+	}
+
+	/*
 	// For big molecules it may be worth it doing all cell types in parallel
 	// It gains several seconds for 1M atoms
 	// TODO: finer parallelism, for H1 and H2 cells that have costly mesh
@@ -294,16 +316,14 @@ namespace GEO {
 		[this]{update_S3_cells();}
 	    );
 	}
+	*/
 
     }
 
-    void Molecule::update_S0_cells() {
-	// S0 cells are shrunk Voronoi cells, obtained as follows:
-	// for each atom
-	//   for each edge incident to the atom in the diagram
-	//      add the polygonal facet obtained by turning around the edge
-	MixedComplexCells& cells = cells_[CELL_TYPE_S0];
-	for(index_t v: atoms()) {
+    void Molecule::update_S0_cells(
+	index_t b, index_t e, MixedComplexCells& cells
+    ) {
+	for(index_t v=b; v<e; ++v) {
 	    auto incident_edges = diagram_->incident_edges(v);
 	    // skip empty power cell
 	    if(incident_edges.end() == incident_edges.begin()) {
@@ -319,6 +339,12 @@ namespace GEO {
 	}
     }
 
+    void Molecule::update_S0_cells() {
+	update_S0_cells(0, nb_atoms(), cells_[CELL_TYPE_S0]);
+    }
+
+
+    /***************************************************************************/
 
     // Given the quadric equation (zero at center and U along axis):
     //    alpha U^2 + beta (V^2+W^2) + R2 = 0
@@ -342,27 +368,28 @@ namespace GEO {
 	return {r2_min, r2_max};
     }
 
-    void Molecule::update_H1_cells() {
-	// H1 cells are polygonal prisms aligned with the edges of the
-	// triangulation. They are obtained as follows:
-	// for each atom v1
-	//    for each edge incident to v1 in the diagram pointing to
-	//    another atom v2 and such that v1 > v2:
-	//       for each halfedge around edge (v1,v2)
-	//           generate a quad facet
-	//    generate the two polygonal caps
-	//
-	//   H1 cells equation
-	//   -----------------
-        //   reminder: wi = Ri^2/s  t1 = -1/(1-s)   t2 = 1/s
-	//
-        // 	 c  = radical_point(i,j)
-        //       R2 = |pi - c|^2 - wi
-        //          = |pj - c|^2 - wj
-        //   t1*X^2 + t2*(Y^2+Z^2) + R2 = 0
+    // H1 cells are polygonal prisms aligned with the edges of the
+    // triangulation. They are obtained as follows:
+    // for each atom v1
+    //    for each edge incident to v1 in the diagram pointing to
+    //    another atom v2 and such that v1 > v2:
+    //       for each halfedge around edge (v1,v2)
+    //           generate a quad facet
+    //    generate the two polygonal caps
+    //
+    //   H1 cells equation
+    //   -----------------
+    //   reminder: wi = Ri^2/s  t1 = -1/(1-s)   t2 = 1/s
+    //
+    // 	 c  = radical_point(i,j)
+    //       R2 = |pi - c|^2 - wi
+    //          = |pj - c|^2 - wj
+    //   t1*X^2 + t2*(Y^2+Z^2) + R2 = 0
 
-	MixedComplexCells& cells = cells_[CELL_TYPE_H1];
-	for(index_t v1: atoms()) {
+    void Molecule::update_H1_cells(
+	index_t b, index_t e, MixedComplexCells& cells
+    ) {
+	for(index_t v1 = b; v1 < e; ++v1) {
 	    for(index_t h0: diagram_->incident_edges(v1)) {
 		if(h0 == NO_INDEX) {
 		    break;
@@ -421,6 +448,12 @@ namespace GEO {
 	    }
 	}
     }
+
+    void Molecule::update_H1_cells() {
+	update_H1_cells(0, nb_atoms(), cells_[CELL_TYPE_H1]);
+    }
+
+    /**************************************************************************/
 
     // Given the quadric equation (zero at center and U along axis):
     //    alpha U^2 + beta (V^2+W^2) + R2 = 0
@@ -489,22 +522,22 @@ namespace GEO {
 	}
     }
 
+    // H2 cells are triangular prisms extruded from tetrahedra facets.
+    // Their two triangular and three quadrangular facets are explicitly
+    // constructed.
+    //
+    //   H2 cells equation:
+    //   ------------------
+    // 	 c = radical_point(i,j,k)
+    //       R2 = |pi - c|^2 - wi
+    //          = |pj - c|^2 - wj
+    //          = |pk - c|^2 - wi
+    //   t2*X^2 + t1*(Y^2+Z^2) + R2 = 0
 
-    void Molecule::update_H2_cells() {
-	// H2 cells are triangular prisms extruded from tetrahedra facets.
-	// Their two triangular and three quadrangular facets are explicitly
-	// constructed.
-	//
-        //   H2 cells equation:
-        //   ------------------
-        // 	 c = radical_point(i,j,k)
-        //       R2 = |pi - c|^2 - wi
-        //          = |pj - c|^2 - wj
-        //          = |pk - c|^2 - wi
-        //   t2*X^2 + t1*(Y^2+Z^2) + R2 = 0
-
-	MixedComplexCells& cells = cells_[CELL_TYPE_H2];
-	for(index_t tet1: diagram_->tets()) {
+    void Molecule::update_H2_cells(
+	index_t b, index_t e, MixedComplexCells& cells
+    ) {
+	for(index_t tet1 = b; tet1 < e; ++tet1) {
 	    for(index_t lf1=0; lf1<4; ++lf1) {
 		index_t tet2 = diagram_->tet_adjacent(tet1, lf1);
 		if(tet2 < tet1) {
@@ -623,19 +656,25 @@ namespace GEO {
 	}
     }
 
-    void Molecule::update_S3_cells() {
-	// S3 cells are shrunk tetrahedra.
-	// Their four triangular facets are explicitly constructed.
-        //   S3 cells equation:
-        //   ------------------
-        //      c  = radical_point(i,j,k,l)
-        //      R2 = (|pi - c|^2 - wi)*(1-s)
-        //         = ...
-        //         = (|pl - c|^2 - wl)*(1-s)
+    void Molecule::update_H2_cells() {
+	update_H2_cells(0, diagram_->nb_tets(), cells_[CELL_TYPE_H2]);
+    }
 
-	MixedComplexCells& cells = cells_[CELL_TYPE_S3];
-	for(index_t t: diagram_->tets()) {
+    /***********************************************************************/
 
+    // S3 cells are shrunk tetrahedra.
+    // Their four triangular facets are explicitly constructed.
+    //   S3 cells equation:
+    //   ------------------
+    //      c  = radical_point(i,j,k,l)
+    //      R2 = (|pi - c|^2 - wi)*(1-s)
+    //         = ...
+    //         = (|pl - c|^2 - wl)*(1-s)
+
+    void Molecule::update_S3_cells(
+	index_t b, index_t e, MixedComplexCells& cells
+    ) {
+	for(index_t t = b; t<e; ++t) {
 	    index_t v[4] = {
 		diagram_->tet_vertex(t,0),
 		diagram_->tet_vertex(t,1),
@@ -718,6 +757,10 @@ namespace GEO {
 
 	    cells.end_cell();
 	}
+    }
+
+    void Molecule::update_S3_cells() {
+	update_S3_cells(0, diagram_->nb_tets(), cells_[CELL_TYPE_S3]);
     }
 
     /************************************************************************/

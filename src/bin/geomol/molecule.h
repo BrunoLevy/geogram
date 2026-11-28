@@ -487,6 +487,13 @@ namespace GEO {
 	static double atom_radius_from_type(char c);
 	static vec3 atom_color_from_type(char c);
 
+
+	void update_S0_cells(index_t b, index_t e, MixedComplexCells& cells);
+	void update_H1_cells(index_t b, index_t e, MixedComplexCells& cells);
+	void update_H2_cells(index_t b, index_t e, MixedComplexCells& cells);
+	void update_S3_cells(index_t b, index_t e, MixedComplexCells& cells);
+
+
     private:
 	index_t nb_atoms_;
 	vector<vec3> atom_pos_;
