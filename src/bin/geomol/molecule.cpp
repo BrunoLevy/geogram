@@ -219,12 +219,8 @@ namespace GEO {
     void Molecule::update(bool full) {
 	atom_weight_.resize(nb_atoms());
 	atom_pos_.resize(nb_atoms());
-	r_min_ =  Numeric::max_float64();
-	r_max_ = -Numeric::max_float64();
 	for(index_t v=0; v<nb_atoms(); ++v) {
 	    double r = atom_radius(v);
-	    r_min_ = std::min(r_min_,r);
-	    r_max_ = std::max(r_max_,r);
 	    atom_weight_[v] = (r*r)/shrink_factor_;
 	}
 	{

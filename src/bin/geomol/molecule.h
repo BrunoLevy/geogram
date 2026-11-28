@@ -495,8 +495,6 @@ namespace GEO {
 	vector<char> atom_type_;
 	vector<index_t> atom_chain_;
 
-	double r_min_;
-	double r_max_;
 	double shrink_factor_ = 0.5;
 	vector<double> atom_weight_;
 	vector<vec3> tet_dual_; // the radical point dual to each tet
@@ -515,7 +513,7 @@ namespace GEO {
 	int  mesh_width_ = 1;
 	bool draw_mesh_ = false;
 
-	DrawMode draw_mode_ = DRAW_ATOMS;
+	DrawMode draw_mode_ = DRAW_MSS;
 	bool verbose_ = false;
 
 	bool show_imposters_ = false;
