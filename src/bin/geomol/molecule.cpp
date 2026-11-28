@@ -274,6 +274,8 @@ namespace GEO {
     }
 
     void Molecule::update_cells() {
+	// 5FDV: 0.6 s
+
         // Clear cell buffers sequentially, because it deallocates OpenGL
 	// buffers, which cannot be done in parallel!
 	for(index_t c=0; c<4; ++c) {
@@ -958,6 +960,34 @@ namespace GEO {
 	cell_eqn_2_bo_.reset();
 	cell_imposter_1_bo_.reset();
 	cell_imposter_2_bo_.reset();
+    }
+
+    void Molecule::MixedComplexCells::append(const MixedComplexCells& rhs) {
+	index_t offset = *cell_facet_ptr_.rbegin();
+	cell_facet_ptr_.pop_back();
+	for(index_t ptr: rhs.cell_facet_ptr_) {
+	    cell_facet_ptr_.push_back(ptr + offset);
+	}
+	cell_facet_plane_.insert(
+	    cell_facet_plane_.end(),
+	    rhs.cell_facet_plane_.begin(), rhs.cell_facet_plane_.end()
+	);
+	cell_eqn_1_.insert(
+	    cell_eqn_1_.end(),
+	    rhs.cell_eqn_1_.begin(), rhs.cell_eqn_1_.end()
+	);
+	cell_eqn_2_.insert(
+	    cell_eqn_2_.end(),
+	    rhs.cell_eqn_2_.begin(), rhs.cell_eqn_2_.end()
+	);
+	cell_imposter_1_.insert(
+	    cell_imposter_1_.end(),
+	    rhs.cell_imposter_1_.begin(), rhs.cell_imposter_1_.end()
+	);
+	cell_imposter_2_.insert(
+	    cell_imposter_2_.end(),
+	    rhs.cell_imposter_2_.begin(), rhs.cell_imposter_2_.end()
+	);
     }
 
     void Molecule::MixedComplexCells::bind_buffers() const {

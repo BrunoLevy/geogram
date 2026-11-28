@@ -233,10 +233,8 @@ namespace GEO {
 		clear(); // positions the two sentries.
 	    }
 
-	    /**
-	     * \brief Clears both cells and clipping planes.
-	     */
 	    void clear();
+	    void append(const MixedComplexCells& rhs);
 
 	    /*************************************************/
 
@@ -525,6 +523,7 @@ namespace GEO {
 	GLuint empty_VAO_ = 0;
 
 	MixedComplexCells cells_[4]; // S0,H1,H2 and S3 cells
+	std::vector<MixedComplexCells> cells_build_[4]; // for parallel update
 
 	// a nice colormap for chain complexes
 	static constexpr double c2 = 0.5;
