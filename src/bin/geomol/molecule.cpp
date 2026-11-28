@@ -826,8 +826,6 @@ namespace GEO {
 	    glupSetColor4fv(GLUP_MESH_COLOR, mesh_color_.data());
 	}
 
-	MixedComplexCells::DrawMode mode = MixedComplexCells::DRAW_MODE_MSS;
-
 	float t1 = float(-1.0/(1.0 - shrink_factor_));
 	float t2 = float(1.0 / shrink_factor_);
 
@@ -846,25 +844,25 @@ namespace GEO {
 	GLSL::set_program_uniform_by_name(
 	    S_program_, "max_clip_planes", clip ? 1024 : 0
 	);
-	cells_[CELL_TYPE_S0].draw(mode);
+	cells_[CELL_TYPE_S0].draw();
 
 	if(draw_mode_ == DRAW_MSS) {
 	    GLSL::set_program_uniform_by_name(
 		H_program_, "max_clip_planes", clip ? 1024 : 2
 	    );
 	    GLSL::set_program_uniform_by_name(H_program_,"cAxisPerp", t1, t2);
-	    cells_[CELL_TYPE_H1].draw(mode);
+	    cells_[CELL_TYPE_H1].draw();
 
 	    GLSL::set_program_uniform_by_name(H_program_,"max_clip_planes",1024);
 	    GLSL::set_program_uniform_by_name(H_program_,"cAxisPerp", t2, t1);
-	    cells_[CELL_TYPE_H2].draw(mode);
+	    cells_[CELL_TYPE_H2].draw();
 
 	    GLSL::set_program_uniform_by_name(
 		S_program_, "replace_imposter", true
 	    );
 	    GLSL::set_program_uniform_by_name(S_program_,"max_clip_planes",1024);
 	    GLSL::set_program_uniform_by_name(S_program_,"clip_cells", true);
-	    cells_[CELL_TYPE_S3].draw(mode);
+	    cells_[CELL_TYPE_S3].draw();
 	}
 
 	glDisable(GL_CULL_FACE);
@@ -1097,40 +1095,24 @@ namespace GEO {
 	}
     }
 
-    void Molecule::MixedComplexCells::draw(DrawMode mode) const {
+    void Molecule::MixedComplexCells::draw() const {
 	if(!visible_ || nb_cells() == 0) {
 	    return;
 	}
 
-	if(mode == DRAW_MODE_MSS) {
-	    glupDisable(GLUP_VERTEX_COLORS);
-	    glupSetColor3dv(GLUP_FRONT_AND_BACK_COLOR, color().data());
-	    bind_buffers();
-	    GLSL::set_program_uniform_by_name(
-		program_, "show_imposters", molecule_.show_imposters()
-	    );
-	    glupUpdateUniformState();
-	    glUseProgram(program_);
-	    glBindVertexArray(molecule_.empty_VAO_);
-	    glDrawArrays(GL_TRIANGLES, 0, 6*GLsizei(nb_cells()));
-	    glBindVertexArray(0);
-	    glUseProgram(0);
-	    molecule_.nb_quadrics_ += nb_cells();
-	    return;
-	}
-
-	/* // need to re-wire cells storage and close()
-	if(mode == DRAW_MODE_CELLS) {
-	    glupDisable(GLUP_VERTEX_COLORS);
-	    glupSetColor3dv(GLUP_FRONT_AND_BACK_COLOR, color().data());
-	    glupBegin(GLUP_TRIANGLES);
-	    for(index_t c: *this) {
-		draw_cell(c);
-	    }
-	    glupEnd();
-	    return;
-	}
-	*/
+	glupDisable(GLUP_VERTEX_COLORS);
+	glupSetColor3dv(GLUP_FRONT_AND_BACK_COLOR, color().data());
+	bind_buffers();
+	GLSL::set_program_uniform_by_name(
+	    program_, "show_imposters", molecule_.show_imposters()
+	);
+	glupUpdateUniformState();
+	glUseProgram(program_);
+	glBindVertexArray(molecule_.empty_VAO_);
+	glDrawArrays(GL_TRIANGLES, 0, 6*GLsizei(nb_cells()));
+	glBindVertexArray(0);
+	glUseProgram(0);
+	molecule_.nb_quadrics_ += nb_cells();
     }
 
     void Molecule::MixedComplexCells::draw_cell(index_t c) const {
@@ -1276,22 +1258,4 @@ namespace GEO {
 
 /**************************************************************/
 
-    void Molecule::MixedComplexCells::save_cell(
-	index_t c, const std::string& filename
-    ) {
-	index_t n=1;
-	std::ofstream out(filename.c_str());
-	for(index_t f: cell_facets(c)) {
-	    for(vec3f p: cell_facet_vertices(f)) {
-		out << "v " << p << std::endl;
-	    }
-	    out << "f ";
-	    for(vec3f p: cell_facet_vertices(f)) {
-		geo_argused(p);
-		out << n << " ";
-		++n;
-	    }
-	    out << std::endl;
-	}
-    }
 }

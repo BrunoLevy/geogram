@@ -448,17 +448,13 @@ namespace GEO {
 	    bool& visible() { return visible_; }
 	    const bool& visible() const { return visible_; }
 
-
-	    enum DrawMode { DRAW_MODE_CELLS, DRAW_MODE_MSS };
-	    void draw(DrawMode mode = DRAW_MODE_CELLS) const;
-
-	    void save_cell(index_t c, const std::string& filename);
+	    void draw() const;
 
 	    /*************************************************/
 
 	    /**
 	     * \brief Adds a shrunk power facet to the current cell
-	     * \details used by Molecule::reset_XX_cells()
+	     * \details used by Molecule::update_XX_cells()
 	     * \param[in] h0 the halfedge around which the power facet winds
 	     * \param[in] flipped if set, turns the other way around \p h0
 	     */
@@ -466,7 +462,7 @@ namespace GEO {
 
 	    /**
 	     * \brief Adds a quad facet to the current cell
-	     * \details used by Molecule::reset_XX_cells().
+	     * \details used by Molecule::update_XX_cells().
 	     *  The quad facet is defined by all combinations of the
 	     *  two vertices of \p h and the two tetrahedra \p h is adjacent to
 	     * \param[in] h the halfedge that defines the quad facet
@@ -476,7 +472,7 @@ namespace GEO {
 
 	    /**
 	     * \brief Adds a shrunk tetrahedron facet to the current cell
-	     * \details used by Molecule::reset_XX_cells().
+	     * \details used by Molecule::update_XX_cells().
 	     * \param[in] t the tetrahedron
 	     * \param[in] lf the local facet index, in {0,1,2,3}
 	     * \param[in] flipped if set, turns the other way round
