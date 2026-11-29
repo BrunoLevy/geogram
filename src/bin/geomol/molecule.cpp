@@ -285,13 +285,25 @@ namespace GEO {
 	    cells_[c].clear();
 	}
 
-	update_S0_cells();
-	update_H1_cells();
-	update_H2_cells();
-	update_S3_cells();
+	update_cells_parallel(
+	    CELL_TYPE_S0, nb_atoms(), &Molecule::update_S0_cells
+	);
+
+	update_cells_parallel(
+	    CELL_TYPE_H1, nb_atoms(), &Molecule::update_H1_cells
+	);
+
+	update_cells_parallel(
+	    CELL_TYPE_H2, diagram_->nb_tets(), &Molecule::update_H2_cells
+	);
+
+	update_cells_parallel(
+	    CELL_TYPE_S3, diagram_->nb_tets(), &Molecule::update_S3_cells
+	);
+
     }
 
-    void Molecule::update_S0_cells_seq(
+    void Molecule::update_S0_cells(
 	index_t b, index_t e, MixedComplexCells& cells
     ) {
 	for(index_t v=b; v<e; ++v) {
@@ -309,14 +321,6 @@ namespace GEO {
 	    cells.end_cell();
 	}
     }
-
-    void Molecule::update_S0_cells() {
-	update_cells_parallel(
-	    CELL_TYPE_S0, nb_atoms(), &Molecule::update_S0_cells_seq
-	);
-	// update_S0_cells_seq(0, nb_atoms(), cells_[CELL_TYPE_S0]);
-    }
-
 
     /***************************************************************************/
 
@@ -360,7 +364,7 @@ namespace GEO {
     //          = |pj - c|^2 - wj
     //   t1*X^2 + t2*(Y^2+Z^2) + R2 = 0
 
-    void Molecule::update_H1_cells_seq(
+    void Molecule::update_H1_cells(
 	index_t b, index_t e, MixedComplexCells& cells
     ) {
 	for(index_t v1 = b; v1 < e; ++v1) {
@@ -421,12 +425,6 @@ namespace GEO {
 		cells.end_cell();
 	    }
 	}
-    }
-
-    void Molecule::update_H1_cells() {
-	update_cells_parallel(
-	    CELL_TYPE_H1, nb_atoms(), &Molecule::update_H1_cells_seq
-	);
     }
 
     /**************************************************************************/
@@ -510,7 +508,7 @@ namespace GEO {
     //          = |pk - c|^2 - wi
     //   t2*X^2 + t1*(Y^2+Z^2) + R2 = 0
 
-    void Molecule::update_H2_cells_seq(
+    void Molecule::update_H2_cells(
 	index_t b, index_t e, MixedComplexCells& cells
     ) {
 	for(index_t tet1 = b; tet1 < e; ++tet1) {
@@ -632,12 +630,6 @@ namespace GEO {
 	}
     }
 
-    void Molecule::update_H2_cells() {
-	update_cells_parallel(
-	    CELL_TYPE_H2, diagram_->nb_tets(), &Molecule::update_H2_cells_seq
-	);
-    }
-
     /***********************************************************************/
 
     // S3 cells are shrunk tetrahedra.
@@ -649,7 +641,7 @@ namespace GEO {
     //         = ...
     //         = (|pl - c|^2 - wl)*(1-s)
 
-    void Molecule::update_S3_cells_seq(
+    void Molecule::update_S3_cells(
 	index_t b, index_t e, MixedComplexCells& cells
     ) {
 	for(index_t t = b; t<e; ++t) {
@@ -735,12 +727,6 @@ namespace GEO {
 
 	    cells.end_cell();
 	}
-    }
-
-    void Molecule::update_S3_cells() {
-	update_cells_parallel(
-	    CELL_TYPE_S3, diagram_->nb_tets(), &Molecule::update_S3_cells_seq
-	);
     }
 
     /************************************************************************/

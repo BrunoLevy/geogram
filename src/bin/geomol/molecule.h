@@ -72,7 +72,10 @@ namespace GEO {
 	};
 	static constexpr index_t CELL_TYPE_NB = 4;
 
+	/** \brief Maximum number of threads used to construct the cells */
 	static constexpr index_t MAX_THREADS = 16;
+
+	/** \brief Minimum job size used to construct the cells */
 	static constexpr index_t MIN_JOB_SIZE = 1024;
 
 	struct MeshingParameters {
@@ -205,10 +208,6 @@ namespace GEO {
 	 *   in compressed row storage format).
 	 */
 	void update_cells();
-	void update_S0_cells();
-	void update_H1_cells();
-	void update_H2_cells();
-	void update_S3_cells();
 
 	/**
 	 * \brief identifier for a vertex of the mixed complex
@@ -490,10 +489,10 @@ namespace GEO {
 	static double atom_radius_from_type(char c);
 	static vec3 atom_color_from_type(char c);
 
-	void update_S0_cells_seq(index_t b, index_t e, MixedComplexCells& cells);
-	void update_H1_cells_seq(index_t b, index_t e, MixedComplexCells& cells);
-	void update_H2_cells_seq(index_t b, index_t e, MixedComplexCells& cells);
-	void update_S3_cells_seq(index_t b, index_t e, MixedComplexCells& cells);
+	void update_S0_cells(index_t b, index_t e, MixedComplexCells& cells);
+	void update_H1_cells(index_t b, index_t e, MixedComplexCells& cells);
+	void update_H2_cells(index_t b, index_t e, MixedComplexCells& cells);
+	void update_S3_cells(index_t b, index_t e, MixedComplexCells& cells);
 
     protected:
 	void update_cells_parallel(
