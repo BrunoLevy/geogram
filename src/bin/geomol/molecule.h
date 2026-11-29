@@ -290,8 +290,6 @@ namespace GEO {
 
 
 	    void end_cell() {
-		//??? -1 because count intervals instead of count bounds--------.
-		//                                                           v
 		index_t total_nb_cell_facets = cell_facet_plane_.size();
 		cell_facet_ptr_.push_back(total_nb_cell_facets);
 	    }
@@ -489,33 +487,91 @@ namespace GEO {
 	static double atom_radius_from_type(char c);
 	static vec3 atom_color_from_type(char c);
 
+	/**
+	 * \brief Adds S0 cells reached from a sequence of vertices
+	 *  of the triangulation to a MixedComplexCells array.
+	 * \note S0 and H1 cells are reached from a sequence of vertices,
+	 *  wherease H2 and S3 cells are reached from a sequence of tetrahedra
+	 * \param[in] b , e a sequence of vertices (e is one position past last)
+	 * \param[in,out] cells where to append the cells, can be one of cells_[]
+	 *  or one of cells_build_[][] when called in parallel
+	 */
 	void update_S0_cells(index_t b, index_t e, MixedComplexCells& cells);
+
+	/**
+	 * \brief Adds H1 cells reached from a sequence of vertices
+	 *  of the triangulation to a MixedComplexCells array.
+	 * \note S0 and H1 cells are reached from a sequence of vertices,
+	 *  wherease H2 and S3 cells are reached from a sequence of tetrahedra
+	 * \param[in] b , e a sequence of vertices (e is one position past last)
+	 * \param[in,out] cells where to append the cells, can be one of cells_[]
+	 *  or one of cells_build_[][] when called in parallel
+	 */
 	void update_H1_cells(index_t b, index_t e, MixedComplexCells& cells);
+
+	/**
+	 * \brief Adds H2 cells reached from a sequence of tetrahedra
+	 *  of the triangulation to a MixedComplexCells array.
+	 * \note S0 and H1 cells are reached from a sequence of vertices,
+	 *  wherease H2 and S3 cells are reached from a sequence of tetrahedra
+	 * \param[in] b , e a sequence of tets (e is one position past last)
+	 * \param[in,out] cells where to append the cells, can be one of cells_[]
+	 *  or one of cells_build_[][] when called in parallel
+	 */
 	void update_H2_cells(index_t b, index_t e, MixedComplexCells& cells);
+
+	/**
+	 * \brief Adds H2 cells reached from a sequence of tetrahedra
+	 *  of the triangulation to a MixedComplexCells array.
+	 * \note S0 and H1 cells are reached from a sequence of vertices,
+	 *  wherease H2 and S3 cells are reached from a sequence of tetrahedra
+	 * \param[in] b , e a sequence of tets (e is one position past last)
+	 * \param[in,out] cells where to append the cells, can be one of cells_[]
+	 *  or one of cells_build_[][] when called in parallel
+	 */
 	void update_S3_cells(index_t b, index_t e, MixedComplexCells& cells);
 
     protected:
+	/**
+	 * \brief Updates cells in parallel
+	 * \details Internally calls \p build_cells in parallel on pre-allocated
+	 *  per-thread buffers (cells_build_) and merges the result.
+	 *  Important note: for S0 and H1, b and e are vertices indices, and n
+	 *   is the total number of vertices. For H2 and S3, b and e are
+	 *   tetrahedra indices and n is the total number of tetrahedra.
+	 * \param[in] cell_type one of CELL_TYPE_S0, _H1, _H2, _S3
+	 * \param[in] n total number of starting mesh elements
+	 * \param[in] build_cells a pointer to a function that builds the cells,
+	 *   one of update_S0_cells, H1, H2, S3
+	 */
 	void update_cells_parallel(
 	    index_t cell_type, index_t n,
 	    void (GEO::Molecule::*build_cells)(
 		unsigned int, unsigned int, MixedComplexCells&
 	    )
 	) {
+	    cells_[cell_type].clear();
 	    index_t nb_threads = Process::maximum_concurrent_threads();
 	    nb_threads = std::min(nb_threads, MAX_THREADS);
 	    if(nb_threads > 1 && n > 2*MIN_JOB_SIZE) {
 		index_t job_size = std::max(n / nb_threads, MIN_JOB_SIZE);
 		index_t nb_jobs = n / job_size;
+		// build cells in parallel in independent buffers
+		// on the first call they are allocated, then memory is
+		// reused
 		parallel_for(0, nb_jobs, [&](index_t j) {
 		    cells_build_[cell_type][j].clear();
 		    index_t b = j*job_size;
 		    index_t e = (j == nb_jobs-1) ? n : b+job_size;
 		    (this->*build_cells)(b, e, cells_build_[cell_type][j]);
 		});
+		// gather all per-thread buffers into cell array
 		for(const MixedComplexCells& mcc: cells_build_[cell_type]) {
 		    cells_[cell_type].append(mcc);
 		}
 	    } else {
+		// go sequential if multithreading deactivated or molecule
+		// is too small
 		(this->*build_cells)(0, n, cells_[cell_type]);
 	    }
 	}
@@ -557,7 +613,6 @@ namespace GEO {
 
 	MixedComplexCells cells_[CELL_TYPE_NB];       // S0,H1,H2 and S3 cells
 	std::vector<MixedComplexCells> cells_build_[CELL_TYPE_NB]; // parallel
-	index_t cell_build_size_[CELL_TYPE_NB];
 
 	// a nice colormap for chain complexes
 	static constexpr double c2 = 0.5;

@@ -277,26 +277,24 @@ namespace GEO {
     }
 
     void Molecule::update_cells() {
-	// 5FDV: 0.6s -> 0.16s
+	// 5FDV: sequential 0.6s -> parallel 0.16s
 
-        // Clear cell buffers sequentially, because it deallocates OpenGL
-	// buffers, which cannot be done in parallel!
-	for(index_t c=0; c<CELL_TYPE_NB; ++c) {
-	    cells_[c].clear();
-	}
-
+	// S0 cells are reached from the *vertices* of the triangluation
 	update_cells_parallel(
 	    CELL_TYPE_S0, nb_atoms(), &Molecule::update_S0_cells
 	);
 
+	// H1 cells are reached from the *vertices* of the triangluation
 	update_cells_parallel(
 	    CELL_TYPE_H1, nb_atoms(), &Molecule::update_H1_cells
 	);
 
+	// H1 cells are reached from the *tetrahedra* of the triangluation
 	update_cells_parallel(
 	    CELL_TYPE_H2, diagram_->nb_tets(), &Molecule::update_H2_cells
 	);
 
+	// S3 cells are reached from the *tetrahedra* of the triangluation
 	update_cells_parallel(
 	    CELL_TYPE_S3, diagram_->nb_tets(), &Molecule::update_S3_cells
 	);
