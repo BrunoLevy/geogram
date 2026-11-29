@@ -72,6 +72,9 @@ namespace GEO {
 	};
 	static constexpr index_t CELL_TYPE_NB = 4;
 
+	static constexpr index_t MAX_THREADS = 16;
+	static constexpr index_t MIN_JOB_SIZE = 1024;
+
 	struct MeshingParameters {
 	    bool debug = false; // set to true to save all steps
 	    index_t subdivide_steps=0;
@@ -487,12 +490,36 @@ namespace GEO {
 	static double atom_radius_from_type(char c);
 	static vec3 atom_color_from_type(char c);
 
+	void update_S0_cells_seq(index_t b, index_t e, MixedComplexCells& cells);
+	void update_H1_cells_seq(index_t b, index_t e, MixedComplexCells& cells);
+	void update_H2_cells_seq(index_t b, index_t e, MixedComplexCells& cells);
+	void update_S3_cells_seq(index_t b, index_t e, MixedComplexCells& cells);
 
-	void update_S0_cells(index_t b, index_t e, MixedComplexCells& cells);
-	void update_H1_cells(index_t b, index_t e, MixedComplexCells& cells);
-	void update_H2_cells(index_t b, index_t e, MixedComplexCells& cells);
-	void update_S3_cells(index_t b, index_t e, MixedComplexCells& cells);
-
+    protected:
+	void update_cells_parallel(
+	    index_t cell_type, index_t n,
+	    void (GEO::Molecule::*build_cells)(
+		unsigned int, unsigned int, MixedComplexCells&
+	    )
+	) {
+	    index_t nb_threads = Process::maximum_concurrent_threads();
+	    nb_threads = std::min(nb_threads, MAX_THREADS);
+	    if(nb_threads > 1 && n > 2*MIN_JOB_SIZE) {
+		index_t job_size = std::max(n / nb_threads, MIN_JOB_SIZE);
+		index_t nb_jobs = n / job_size;
+		parallel_for(0, nb_jobs, [&](index_t j) {
+		    cells_build_[cell_type][j].clear();
+		    index_t b = j*job_size;
+		    index_t e = (j == nb_jobs-1) ? n : b+job_size;
+		    (this->*build_cells)(b, e, cells_build_[cell_type][j]);
+		});
+		for(const MixedComplexCells& mcc: cells_build_[cell_type]) {
+		    cells_[cell_type].append(mcc);
+		}
+	    } else {
+		(this->*build_cells)(0, n, cells_[cell_type]);
+	    }
+	}
 
     private:
 	index_t nb_atoms_;
@@ -529,8 +556,9 @@ namespace GEO {
 	GLuint H_program_ = 0;
 	GLuint empty_VAO_ = 0;
 
-	MixedComplexCells cells_[4]; // S0,H1,H2 and S3 cells
-	std::vector<MixedComplexCells> cells_build_[4]; // for parallel update
+	MixedComplexCells cells_[CELL_TYPE_NB];       // S0,H1,H2 and S3 cells
+	std::vector<MixedComplexCells> cells_build_[CELL_TYPE_NB]; // parallel
+	index_t cell_build_size_[CELL_TYPE_NB];
 
 	// a nice colormap for chain complexes
 	static constexpr double c2 = 0.5;

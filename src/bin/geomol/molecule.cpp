@@ -95,6 +95,9 @@ namespace GEO {
 	cells_[CELL_TYPE_H1].set_color({1.0, 1.0, 0.0});
 	cells_[CELL_TYPE_H2].set_color({1.0, 0.0, 1.0});
 	cells_[CELL_TYPE_S3].set_color({1.0, 0.0, 0.0});
+	for(index_t c=0; c<4; ++c) {
+	    cells_build_[c].resize(MAX_THREADS, MixedComplexCells(*this));
+	}
 
 	// Create an interesting shape to have something to see
 	// when no command line argument is specified.
@@ -274,53 +277,21 @@ namespace GEO {
     }
 
     void Molecule::update_cells() {
-	// 5FDV: 0.6 s
+	// 5FDV: 0.6s -> 0.16s
 
         // Clear cell buffers sequentially, because it deallocates OpenGL
 	// buffers, which cannot be done in parallel!
-	for(index_t c=0; c<4; ++c) {
+	for(index_t c=0; c<CELL_TYPE_NB; ++c) {
 	    cells_[c].clear();
 	}
 
-
-	{
-	    Stopwatch W("S0 cells", verbose_); // 0.055s
-	    update_S0_cells();
-	}
-
-	{
-	    Stopwatch W("H1 cells", verbose_); // 0.417s
-	    update_H1_cells();
-	}
-
-	{
-	    Stopwatch W("H2 cells", verbose_); // 0.65s
-	    update_H2_cells();
-	}
-
-	{
-	    Stopwatch W("S3 cells", verbose_); // 0.094s
-	    update_S3_cells();
-	}
-
-	/*
-	// For big molecules it may be worth it doing all cell types in parallel
-	// It gains several seconds for 1M atoms
-	// TODO: finer parallelism, for H1 and H2 cells that have costly mesh
-	// traversals.
-	{
-	    parallel(
-		[this]{update_S0_cells();},
-		[this]{update_H1_cells();},
-		[this]{update_H2_cells();},
-		[this]{update_S3_cells();}
-	    );
-	}
-	*/
-
+	update_S0_cells();
+	update_H1_cells();
+	update_H2_cells();
+	update_S3_cells();
     }
 
-    void Molecule::update_S0_cells(
+    void Molecule::update_S0_cells_seq(
 	index_t b, index_t e, MixedComplexCells& cells
     ) {
 	for(index_t v=b; v<e; ++v) {
@@ -340,7 +311,10 @@ namespace GEO {
     }
 
     void Molecule::update_S0_cells() {
-	update_S0_cells(0, nb_atoms(), cells_[CELL_TYPE_S0]);
+	update_cells_parallel(
+	    CELL_TYPE_S0, nb_atoms(), &Molecule::update_S0_cells_seq
+	);
+	// update_S0_cells_seq(0, nb_atoms(), cells_[CELL_TYPE_S0]);
     }
 
 
@@ -386,7 +360,7 @@ namespace GEO {
     //          = |pj - c|^2 - wj
     //   t1*X^2 + t2*(Y^2+Z^2) + R2 = 0
 
-    void Molecule::update_H1_cells(
+    void Molecule::update_H1_cells_seq(
 	index_t b, index_t e, MixedComplexCells& cells
     ) {
 	for(index_t v1 = b; v1 < e; ++v1) {
@@ -450,7 +424,9 @@ namespace GEO {
     }
 
     void Molecule::update_H1_cells() {
-	update_H1_cells(0, nb_atoms(), cells_[CELL_TYPE_H1]);
+	update_cells_parallel(
+	    CELL_TYPE_H1, nb_atoms(), &Molecule::update_H1_cells_seq
+	);
     }
 
     /**************************************************************************/
@@ -534,7 +510,7 @@ namespace GEO {
     //          = |pk - c|^2 - wi
     //   t2*X^2 + t1*(Y^2+Z^2) + R2 = 0
 
-    void Molecule::update_H2_cells(
+    void Molecule::update_H2_cells_seq(
 	index_t b, index_t e, MixedComplexCells& cells
     ) {
 	for(index_t tet1 = b; tet1 < e; ++tet1) {
@@ -657,7 +633,9 @@ namespace GEO {
     }
 
     void Molecule::update_H2_cells() {
-	update_H2_cells(0, diagram_->nb_tets(), cells_[CELL_TYPE_H2]);
+	update_cells_parallel(
+	    CELL_TYPE_H2, diagram_->nb_tets(), &Molecule::update_H2_cells_seq
+	);
     }
 
     /***********************************************************************/
@@ -671,7 +649,7 @@ namespace GEO {
     //         = ...
     //         = (|pl - c|^2 - wl)*(1-s)
 
-    void Molecule::update_S3_cells(
+    void Molecule::update_S3_cells_seq(
 	index_t b, index_t e, MixedComplexCells& cells
     ) {
 	for(index_t t = b; t<e; ++t) {
@@ -760,7 +738,9 @@ namespace GEO {
     }
 
     void Molecule::update_S3_cells() {
-	update_S3_cells(0, diagram_->nb_tets(), cells_[CELL_TYPE_S3]);
+	update_cells_parallel(
+	    CELL_TYPE_S3, diagram_->nb_tets(), &Molecule::update_S3_cells_seq
+	);
     }
 
     /************************************************************************/
