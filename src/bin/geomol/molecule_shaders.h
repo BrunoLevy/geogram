@@ -437,10 +437,21 @@ namespace {
            float rn2Dr4T  = dot(rn2.xy,r4.xy)  -rn2.z*r4.z;  // b'
            float rn2Drn2T = dot(rn2.xy,rn2.xy) -rn2.z*rn2.z; // c
 
-           float sqrtdelta1 = sqrt(abs(rn1Dr4T*rn1Dr4T - r4Dr4T*rn1Drn1T));
-           float sqrtdelta2 = sqrt(abs(rn2Dr4T*rn2Dr4T - r4Dr4T*rn2Drn2T));
+           float delta1 = rn1Dr4T*rn1Dr4T - r4Dr4T*rn1Drn1T;
+           float delta2 = rn2Dr4T*rn2Dr4T - r4Dr4T*rn2Drn2T;
 
-           if(r4Dr4T > 0.0) {
+           float sqrtdelta1 = sqrt(delta1);
+           float sqrtdelta2 = sqrt(delta2);
+
+           // Normally delta1 and delta2 cannot be negative, but
+           // numerical precision issues happen [Forrest Gump].
+           // For instance, it happens with aspirin, with very small shrink.
+           // In that case we cannot compute the bounds, and we
+           // generate a very large imposter.
+           if(delta1 < 0.0 || delta2 < 0.0) {
+              alpha1 = -1.5; alpha2 = 1.5;
+              beta1  = -1.5; beta2 = 1.5;
+           } else if(r4Dr4T > 0.0) {
               alpha1 = (-rn1Dr4T-sqrtdelta1)/r4Dr4T;
               alpha2 = (-rn1Dr4T+sqrtdelta1)/r4Dr4T;
               beta1  = (-rn2Dr4T-sqrtdelta2)/r4Dr4T;
@@ -481,6 +492,9 @@ namespace {
 
             // (N1_c,N2_c): projected axis of cyl and ortho direction, clip space
             vec2 N1_c = vec2(UV2.xy/UV2.w-UV1.xy/UV1.w);
+            if(abs(dot(N1_c, N1_c)) < 1e-12) { // axis orthogonal to screen ->
+                N1_c = vec2(1.0, 0.0);         // use (1.0,0.0) (any dir will do)
+            }
             vec2 N2_c = normalize(vec2(-N1_c.y, N1_c.x));
             // fix N1_c to ensure orthog w.r.t. N2_c *in window coords*
             // (W*W and H*H: pullback dot product from win to clip space)
