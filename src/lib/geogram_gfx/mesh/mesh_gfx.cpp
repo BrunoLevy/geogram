@@ -1869,7 +1869,8 @@ namespace GEO {
     }
 
     bool MeshGfx::hw_filtering_supported() const {
-
+	return false; // Hardware assisted primitive filtering is broken!
+	/*
         // hardware primitive filtering is not supported by GLUPES2
         bool is_GLUPES2 = !strcmp(
             glupCurrentProfileName(),"GLUPES2"
@@ -1884,6 +1885,7 @@ namespace GEO {
         );
 
         return !is_GLUPES2 && !is_GLUP150;
+	*/
     }
 
     /***********************************************************************/
