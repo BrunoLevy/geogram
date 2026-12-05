@@ -294,6 +294,13 @@ namespace GEO {
     }
 
     void AmbientOcclusionImpl::resize(index_t width, index_t height) {
+	#ifndef GEO_OS_EMSCRIPTEN
+	index_t downscale_factor_save = downscale_factor_;
+	downscale_factor_ = (width > 1024) ? 2 : 1;
+	if(downscale_factor_ != downscale_factor_save) {
+	    update();
+	}
+	#endif
 	index_t dw = width/downscale_factor_;
 	index_t dh = height/downscale_factor_;
         blur_1_.resize(width,height);

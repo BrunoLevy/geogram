@@ -405,7 +405,7 @@ namespace {
         //    straight lines of equations  N1_c.x*x + N1_c.y*y + alpha and
         //                                 N2_c.y*x + N2_c.x*y + beta
         //    are tangent to the projection of the disk.
-        void project_disk(
+        bool project_disk(
             in vec3 center_w, in vec3 axis_w, in float R_w,
             in vec2 N1_c, in vec2 N2_c,
             out float alpha1, out float alpha2, out float beta1, out float beta2
@@ -440,18 +440,10 @@ namespace {
            float delta1 = rn1Dr4T*rn1Dr4T - r4Dr4T*rn1Drn1T;
            float delta2 = rn2Dr4T*rn2Dr4T - r4Dr4T*rn2Drn2T;
 
-           float sqrtdelta1 = sqrt(delta1);
-           float sqrtdelta2 = sqrt(delta2);
+           float sqrtdelta1 = sqrt(abs(delta1));
+           float sqrtdelta2 = sqrt(abs(delta2));
 
-           // Normally delta1 and delta2 cannot be negative, but
-           // numerical precision issues happen [Forrest Gump].
-           // For instance, it happens with aspirin, with very small shrink.
-           // In that case we cannot compute the bounds, and we
-           // generate a very large imposter.
-           if(delta1 < 0.0 || delta2 < 0.0) {
-              alpha1 = -1.5; alpha2 = 1.5;
-              beta1  = -1.5; beta2 = 1.5;
-           } else if(r4Dr4T > 0.0) {
+           if(r4Dr4T > 0.0) {
               alpha1 = (-rn1Dr4T-sqrtdelta1)/r4Dr4T;
               alpha2 = (-rn1Dr4T+sqrtdelta1)/r4Dr4T;
               beta1  = (-rn2Dr4T-sqrtdelta2)/r4Dr4T;
@@ -462,6 +454,13 @@ namespace {
               beta2  = (-rn2Dr4T-sqrtdelta2)/r4Dr4T;
               beta1  = (-rn2Dr4T+sqrtdelta2)/r4Dr4T;
            }
+
+           // Normally delta1 and delta2 cannot be negative, but
+           // numerical precision issues happen [Forrest Gump].
+           // For instance, it happens with aspirin, with very small shrink.
+           // In that case we cannot compute the bounds, and we
+           // generate a very large imposter.
+           return (delta1 >= 0.0 && delta2 >= 0.0);
         }
 
         // intersection of two lines of equations

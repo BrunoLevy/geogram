@@ -42,6 +42,7 @@
 
 #include <geogram/basic/geometry.h>
 #include <geogram/basic/range.h>
+#include <geogram/basic/stopwatch.h>
 #include <geogram_gfx/basic/common.h>
 #include <geogram_gfx/GLUP/GLUP.h>
 #include <geogram_gfx/mesh/mesh_gfx.h>
@@ -73,7 +74,7 @@ namespace GEO {
 	static constexpr index_t CELL_TYPE_NB = 4;
 
 	/** \brief Maximum number of threads used to construct the cells */
-	static constexpr index_t MAX_THREADS = 16;
+	static constexpr index_t MAX_THREADS = 32;
 
 	/** \brief Minimum job size used to construct the cells */
 	static constexpr index_t MIN_JOB_SIZE = 1024;
@@ -550,10 +551,15 @@ namespace GEO {
 		unsigned int, unsigned int, MixedComplexCells&
 	    )
 	) {
+	    Stopwatch W(String::format("cells_%d",cell_type),verbose_);
 	    cells_[cell_type].clear();
 	    index_t nb_threads = Process::maximum_concurrent_threads();
 	    nb_threads = std::min(nb_threads, MAX_THREADS);
-	    if(nb_threads > 1 && n > 2*MIN_JOB_SIZE) {
+	    if(verbose_) {
+		Logger::out(String::format("cells_%d",cell_type))
+		    << "nb threads=" << nb_threads << std::endl;
+	    }
+	    if(nb_threads > 1 && n >= 2*MIN_JOB_SIZE) {
 		index_t job_size = std::max(n / nb_threads, MIN_JOB_SIZE);
 		index_t nb_jobs = n / job_size;
 		// build cells in parallel in independent buffers
@@ -626,6 +632,9 @@ namespace GEO {
 	    {c2, c3, c3},
 	    {c3, c3, c2}
 	};
+
+    public:
+	bool single_sheet_only_ = false;
     };
 }
 

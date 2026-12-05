@@ -52,16 +52,17 @@
 #define GEO_SSBO_SUPPORTED
 
 // Note: for molecules with 2.5M atoms, it is FASTER
-// using standard texture than TBOs (with GEO_TBO_SUPPORTED *deactivated*
+// using standard 2D texture than TBOs
 // It seems that with TBOs it swaps between main memory and GPU
 // ... but for smaller molecules, TBOs seems worth it.
 // It seems to be the same thing with SSBOs (!)
 // Probably caused by the way I'm sending data to the buffer, to be revised...
 
+// For smaller molecules, TBOs and SSBOs are faster
 // 1HTQ (900K atoms)
 // textures: 15   fps
-// TBOS:     25.5 fps
-// SSBOS:    25.5 fps
+// TBOs:     25.5 fps
+// SSBOs:    25.5 fps
 
 #ifdef GEO_OS_EMSCRIPTEN
    #ifdef GEO_TBO_SUPPORTED

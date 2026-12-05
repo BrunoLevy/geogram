@@ -320,7 +320,9 @@ namespace GEO {
 	}
     }
 
-    /***************************************************************************/
+    /*************************************************/
+    /*** Utilities to manipulate H cell equations  ***/
+    /*************************************************/
 
     // Given the quadric equation (zero at center and U along axis):
     //    alpha U^2 + beta (V^2+W^2) + R2 = 0
@@ -344,88 +346,27 @@ namespace GEO {
 	return {r2_min, r2_max};
     }
 
-    // H1 cells are polygonal prisms aligned with the edges of the
-    // triangulation. They are obtained as follows:
-    // for each atom v1
-    //    for each edge incident to v1 in the diagram pointing to
-    //    another atom v2 and such that v1 > v2:
-    //       for each halfedge around edge (v1,v2)
-    //           generate a quad facet
-    //    generate the two polygonal caps
-    //
-    //   H1 cells equation
-    //   -----------------
-    //   reminder: wi = Ri^2/s  t1 = -1/(1-s)   t2 = 1/s
-    //
-    // 	 c  = radical_point(i,j)
-    //       R2 = |pi - c|^2 - wi
-    //          = |pj - c|^2 - wj
-    //   t1*X^2 + t2*(Y^2+Z^2) + R2 = 0
-
-    void Molecule::update_H1_cells(
-	index_t b, index_t e, MixedComplexCells& cells
+    // Given the quadric equation (zero at center and U along axis):
+    //    alpha U^2 + beta (V^2+W^2) + R2 = 0
+    //    with alpha and beta of different signs (hyperboloid)
+    // Given the interval [u1,u2] for U,
+    // tests whether the interval spans a single sheet or two sheets
+    bool Hcell_is_two_sheeted(
+	double alpha, double beta, double R2,
+	double u1, double u2
     ) {
-	for(index_t v1 = b; v1 < e; ++v1) {
-	    for(index_t h0: diagram_->incident_edges(v1)) {
-		if(h0 == NO_INDEX) {
-		    break;
-		}
-		index_t v2 = diagram_->halfedge_v(h0,1);
-		if(!is_atom(v2) || v1 > v2) {
-		    continue;
-		}
-
-		vec3 c = diagram_->radical_point(v1,v2);
-		vec3 p1 = atom_pos_[v1];
-		vec3 p2 = atom_pos_[v2];
-		vec3 axis = normalize(p2 - p1);
-		p1 = mix(p1,c,shrink_factor_);
-		p2 = mix(p2,c,shrink_factor_);
-
-		double R2 = distance2(c, diagram_->vertex(v1)) -
-		    diagram_->weight(v1);
-
-		const double t1 = -1.0/(1.0-shrink_factor_);
-		const double t2 =  1.0/shrink_factor_;
-		double u1 = dot(p1-c,axis);
-		double u2 = dot(p2-c,axis);
-		auto [rmin2, rmax2] = Hcell_radius(t1,t2,R2,u1,u2);
-
-		if(discard_empty_cells_ && rmin2 < 0.0 && rmax2 < 0.0) {
-		    continue;
-		}
-
-		double imposter_r = ::sqrt(rmax2);
-
-		cells.begin_H_cell(c, axis, R2, p1, imposter_r, p2, imposter_r);
-
-		// generate the two polygonal caps
-		index_t h = h0;
-		cells.add_shrunk_power_facet(h, FLIPPED);
-		h = diagram_->halfedge_flip(h);
-		cells.add_shrunk_power_facet(h, FLIPPED);
-
-		// generate the quad facets
-		h = h0;
-		do {
-		    index_t tt1 = diagram_->halfedge_t(h);
-		    index_t lf = diagram_->halfedge_lf(h);
-		    index_t tt2 = diagram_->tet_adjacent(tt1,lf);
-		    if(
-			diagram_->tet_is_finite(tt1) ||
-			diagram_->tet_is_finite(tt2)
-		    ) {
-			cells.add_quad_facet(h);
-		    }
-		    h = diagram_->next_halfedge_around_edge(h,v1,v2);
-		} while(h != h0);
-
-		cells.end_cell();
-	    }
+	geo_argused(beta);
+	double u = -R2/alpha;
+	if(u < 0.0) {
+	    return false;
 	}
+	u = ::sqrt(u);
+	if(u < u1 || u > u2) {
+	    u = -u;
+	}
+	return (u >= u1 && u <= u2);
     }
 
-    /**************************************************************************/
 
     // Given the quadric equation (zero at center and U along axis):
     //    alpha U^2 + beta (V^2+W^2) + R2 = 0
@@ -493,6 +434,96 @@ namespace GEO {
 	    */
 	}
     }
+
+    /**********************************************************************/
+
+    // H1 cells are polygonal prisms aligned with the edges of the
+    // triangulation. They are obtained as follows:
+    // for each atom v1
+    //    for each edge incident to v1 in the diagram pointing to
+    //    another atom v2 and such that v1 > v2:
+    //       for each halfedge around edge (v1,v2)
+    //           generate a quad facet
+    //    generate the two polygonal caps
+    //
+    //   H1 cells equation
+    //   -----------------
+    //   reminder: wi = Ri^2/s  t1 = -1/(1-s)   t2 = 1/s
+    //
+    // 	 c  = radical_point(i,j)
+    //       R2 = |pi - c|^2 - wi
+    //          = |pj - c|^2 - wj
+    //   t1*X^2 + t2*(Y^2+Z^2) + R2 = 0
+
+    void Molecule::update_H1_cells(
+	index_t b, index_t e, MixedComplexCells& cells
+    ) {
+	for(index_t v1 = b; v1 < e; ++v1) {
+	    for(index_t h0: diagram_->incident_edges(v1)) {
+		if(h0 == NO_INDEX) {
+		    break;
+		}
+		index_t v2 = diagram_->halfedge_v(h0,1);
+		if(!is_atom(v2) || v1 > v2) {
+		    continue;
+		}
+
+		vec3 c = diagram_->radical_point(v1,v2);
+		vec3 p1 = atom_pos_[v1];
+		vec3 p2 = atom_pos_[v2];
+		vec3 axis = normalize(p2 - p1);
+		p1 = mix(p1,c,shrink_factor_);
+		p2 = mix(p2,c,shrink_factor_);
+
+		double R2 = distance2(c, diagram_->vertex(v1)) -
+		    diagram_->weight(v1);
+
+		const double t1 = -1.0/(1.0-shrink_factor_);
+		const double t2 =  1.0/shrink_factor_;
+		double u1 = dot(p1-c,axis);
+		double u2 = dot(p2-c,axis);
+		auto [rmin2, rmax2] = Hcell_radius(t1,t2,R2,u1,u2);
+
+		if(discard_empty_cells_ && rmin2 < 0.0 && rmax2 < 0.0) {
+		    continue;
+		}
+
+		if(single_sheet_only_ && Hcell_is_two_sheeted(t1,t2,R2,u1,u2)) {
+		    continue;
+		}
+
+		double imposter_r = ::sqrt(rmax2);
+
+		cells.begin_H_cell(c, axis, R2, p1, imposter_r, p2, imposter_r);
+
+		// generate the two polygonal caps
+		index_t h = h0;
+		cells.add_shrunk_power_facet(h, FLIPPED);
+		h = diagram_->halfedge_flip(h);
+		cells.add_shrunk_power_facet(h, FLIPPED);
+
+		// generate the quad facets
+		h = h0;
+		do {
+		    index_t tt1 = diagram_->halfedge_t(h);
+		    index_t lf = diagram_->halfedge_lf(h);
+		    index_t tt2 = diagram_->tet_adjacent(tt1,lf);
+		    if(
+			diagram_->tet_is_finite(tt1) ||
+			diagram_->tet_is_finite(tt2)
+		    ) {
+			cells.add_quad_facet(h);
+		    }
+		    h = diagram_->next_halfedge_around_edge(h,v1,v2);
+		} while(h != h0);
+
+		cells.end_cell();
+	    }
+	}
+    }
+
+    /**************************************************************************/
+
 
     // H2 cells are triangular prisms extruded from tetrahedra facets.
     // Their two triangular and three quadrangular facets are explicitly
@@ -600,9 +631,29 @@ namespace GEO {
 		    }
 		}
 
+		if(single_sheet_only_ && Hcell_is_two_sheeted(t1,t2,R2,u1,u2)) {
+		    continue;
+		}
 
 		vec3 g1 = c + u1*axis;
 		vec3 g2 = c + u2*axis;
+
+		// Try to gain a bit by using cylinder around triangle
+		vec3 ct = (1.0/3.0)*(p[0]+p[1]+p[2]);
+		double rt2 = std::max(
+		    std::max(length2(ct-p[0]),length2(ct-p[1])),
+		    length2(ct-p[2])
+		);
+		if(rt2 < imposter_r2) {
+		    imposter_r2 = rt2;
+		    g1 = ct + u1*axis;
+		    g2 = ct + u2*axis;
+		}
+		// End of "try to gain a little bit"
+		// We should probably try "two sheets" optim.
+		// We could generate *two primitives* instead of one !
+		// We can nearly have a generic mecanism for that !
+
 		double imposter_r = ::sqrt(imposter_r2);
 		cells.begin_H_cell(c, axis, R2, g1, imposter_r, g2, imposter_r);
 

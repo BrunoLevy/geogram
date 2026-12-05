@@ -135,6 +135,13 @@ namespace {
 		) {
 		    molecule_.update();
 		}
+		if(
+		    ImGui::Checkbox(
+			"1-sheeted only", &molecule_.single_sheet_only_
+		    )
+		) {
+		    molecule_.update();
+		}
 		ImGui::SetItemTooltip(
 		    "For debugging an optimization: "
 		    "early discard empty cells (on by default)"
@@ -182,6 +189,7 @@ namespace {
 		ImGui::Checkbox("2-patches", &molecule_.visible(2));
 		ImGui::Checkbox("3-patches", &molecule_.visible(3));
 		ImGui::Checkbox("verbose", &molecule_.verbose());
+
 
 		ImGui::Checkbox("patches",&molecule_.draw_mesh());
 		if(molecule_.draw_mesh()) {
