@@ -137,7 +137,7 @@ namespace {
 		}
 		if(
 		    ImGui::Checkbox(
-			"1-sheeted only", &molecule_.single_sheet_only_
+			"split 2-sheets", &molecule_.split_dual_sheeted_
 		    )
 		) {
 		    molecule_.update();

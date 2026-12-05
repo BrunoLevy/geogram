@@ -48,9 +48,10 @@
 #include <geogram_gfx/mesh/mesh_gfx.h>
 #include <geogram_gfx/GLUP/GLUP_buffer_object.h>
 #include "power_diagram.h"
-#include "hyperboloid.h"
 
 namespace GEO {
+
+    class Hyperboloid;
 
     /**
      * \brief A molecule that can be rendered as union of spheres or
@@ -59,9 +60,7 @@ namespace GEO {
     class Molecule {
     public:
 
-	enum DrawMode {
-	    DRAW_ATOMS, DRAW_MSS, DRAW_MESH
-	};
+	enum DrawMode {DRAW_ATOMS, DRAW_MSS, DRAW_MESH};
 
 	enum AtomColoring {
 	    ATOM_COLORING_CONSTANT, ATOM_COLORING_ATOM,
@@ -274,7 +273,7 @@ namespace GEO {
 	    }
 
 	    /**
-	     * \brief Starts creating a hyperboloid sphere
+	     * \brief Starts creating a hyperboloid cell
 	     * \param[in] center , axis , R2 parameters of the hyperboloid
 	     * \param[in] impos1 , Rimpos1 , impos2 , Rimpos2 a cone imposter
 	     *  that covers the cell
@@ -289,15 +288,12 @@ namespace GEO {
 		cell_imposter_2_.emplace_back(vec3f(impos2),float(Rimpos2));
 	    }
 
-	    void begin_H_cell(const Hyperboloid& H) {
-		double r = H.r_max();
-		begin_H_cell(
-		    H.center_, H.axis_, H.R2_,
-		    H.center_+H.u1_*H.axis_, r,
-		    H.center_+H.u2_*H.axis_, r
-		);
-	    }
-
+	    /**
+	     * \brief Starts creating a hyperboloid cell
+	     * \param[in] H representation of the hyperboloid
+	     *  (internal class in molecule.cpp)
+	     */
+	    void begin_H_cell(const Hyperboloid& H);
 
 	    void end_cell() {
 		index_t total_nb_cell_facets = cell_facet_plane_.size();
@@ -308,8 +304,16 @@ namespace GEO {
 		if(flipped) {
 		    P = -P;
 		}
-		cell_facet_plane_.push_back(vec4f(P));
+		cell_facet_plane_.emplace_back(P);
 	    }
+
+
+	    /**
+	     * \brief Copies all the facet planes from the previous cell
+	     *  into the current cell
+	     * \details needs to be called between begin_XX_cell() and end_cell()
+	     */
+	    void copy_facet_planes();
 
 	    /*************************************************/
 
@@ -643,7 +647,7 @@ namespace GEO {
 	};
 
     public:
-	bool single_sheet_only_ = false;
+	bool split_dual_sheeted_ = true;
     };
 }
 

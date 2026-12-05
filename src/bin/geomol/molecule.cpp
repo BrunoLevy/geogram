@@ -87,6 +87,148 @@
 
 namespace GEO {
 
+    /**************************************************************************/
+
+    /**
+     * \brief A hyperboloid
+     * \details Equation is alpha U^2 + beta (V^2+W^2) + R2 = 0
+     */
+    class Hyperboloid {
+    public:
+
+	Hyperboloid() {
+	}
+
+	Hyperboloid(
+	    const vec3& center, const vec3& axis,
+	    double alpha, double beta, double R2,
+	    double u1, double u2
+	) :
+	    center_(center), axis_(axis),
+	    alpha_(alpha), beta_(beta), R2_(R2),
+	    u1_(u1), u2_(u2) {
+	}
+
+	/**
+	 * \brief Gets the squared radius of the hyperboloid in
+	 *  function of coordinate along axis
+	 * \param[in] u coordinate from center along axis
+	 * \return squared distance to axis
+	 * \details can be negative if it is a two-sheeted hyperboloid
+	 */
+	double r2(double u) const {
+	    return -(alpha_*u*u+R2_)/beta_;
+	}
+
+	/**
+	 * \brief Gets the minimum and maximum value of r2 over
+	 *  the interval [u1,u2]
+	 */
+	std::pair<double,double> r2_min_max() const {
+	    double r2_1 = r2(u1_);
+	    double r2_2 = r2(u2_);
+	    double r2_min = std::min(r2_1,r2_2);
+	    double r2_max = std::max(r2_1,r2_2);
+	    if(u1_*u2_ < 0) {
+		double r2_0 = -R2_/beta_;
+		r2_min = std::min(r2_min,r2_0);
+		r2_max = std::max(r2_max,r2_0);
+	    }
+	    return {r2_min, r2_max};
+	}
+
+	/**
+	 * \brief Gets the maximum radius over the interval [u1,u2]
+	 */
+	double r_max() const {
+	    auto [r12, r22] = r2_min_max();
+	    double r2 = std::max(r12,r22);
+	    r2 = std::max(r2,0.0);
+	    return ::sqrt(r2);
+	}
+
+	/**
+	 * \brief Gets the gap between the two sheets of a dual-sheeted
+	 *  hyperboloid
+	 * \return Gets the interval [ugap1,ugap2] over which r2() returns
+	 *  a negative number. If the hyperboloid is single-sheeted returns
+	 *  [1,-1].
+	 */
+	std::pair<double,double> u_gap() const {
+	    double u_empty_sq = -R2_/alpha_;
+	    if(u_empty_sq < 0) {
+		return std::make_pair(1.0,-1.0); // empty intervalw
+	    }
+	    double u_empty = ::sqrt(u_empty_sq);
+
+	    if(
+		(-u_empty < u1_ && u_empty < u1_) ||
+		(-u_empty > u2_ && u_empty > u2_)
+	    ) {
+		return {1.0,-1.0}; // empty intervalw
+	    }
+	    return {std::max(u1_, -u_empty), std::min(u2_,u_empty)};
+	}
+
+	/**
+	 * \brief Tests whether two sheets are spanned by [u1,u2]
+	 */
+	bool two_sheeted() const {
+	    auto [ugap1, ugap2] = u_gap();
+	    return (ugap2 > ugap1);
+	}
+
+	bool empty() const {
+	    if(u2_ < u1_) {
+		return true;
+	    }
+	    auto [r1, r2] = r2_min_max();
+	    return (r1 < 0.0 && r2 < 0.0);
+	}
+
+	bool split_sheets(Hyperboloid& other_sheet) {
+	    auto [ugap1, ugap2] = u_gap();
+	    if(ugap1 > ugap2) {
+		return false;
+	    }
+
+	    /*
+	    std::cerr << "[" << u1_ << " " << ugap1 << " "
+		      << ugap2 << " " << u2_ << "]" << std::endl;
+	    */
+
+	    // double u1 = u1_;
+	    double u2 = u2_;
+	    if(ugap1 > u1_) {
+		u2_ = ugap1;
+		if(ugap2 < u2) {
+		    other_sheet = *this;
+		    other_sheet.u1_ = ugap2;
+		    other_sheet.u2_ = u2;
+		    return true;
+		}
+		return false;
+	    } else {
+		u1_ = ugap2;
+		return false;
+	    }
+	}
+
+    public:
+	// Where U is coordinate from center along axis
+	vec3   center_;
+	vec3   axis_;
+	// Equation is alpha U^2 + beta (V^2+W^2) + R2 = 0
+	double alpha_;
+	double beta_;
+	double R2_;
+	// Bounds
+	double u1_;
+	double u2_;
+    };
+
+    /**************************************************************************/
+
     Molecule::Molecule() : cells_{
 	    MixedComplexCells(*this), MixedComplexCells(*this),
 	    MixedComplexCells(*this), MixedComplexCells(*this)
@@ -487,8 +629,11 @@ namespace GEO {
 		if(discard_empty_cells_ && H.empty()) {
 		    continue;
 		}
-		if(single_sheet_only_ && H.two_sheeted()) {
-		    continue;
+
+		Hyperboloid H_sheet_2;
+		bool two_sheets = false;
+		if(split_dual_sheeted_) {
+		    two_sheets = H.split_sheets(H_sheet_2);
 		}
 
 		cells.begin_H_cell(H);
@@ -515,6 +660,12 @@ namespace GEO {
 		} while(h != h0);
 
 		cells.end_cell();
+
+		if(two_sheets) {
+		    cells.begin_H_cell(H_sheet_2);
+		    cells.copy_facet_planes();
+		    cells.end_cell();
+		}
 	    }
 	}
     }
@@ -628,9 +779,10 @@ namespace GEO {
 		    }
 		}
 
-		if(single_sheet_only_ && Hcell_is_two_sheeted(t1,t2,R2,u1,u2)) {
-		    continue;
-		}
+		// if(single_sheet_only_ &&
+		//   Hcell_is_two_sheeted(t1,t2,R2,u1,u2)) {
+		//    continue;
+		//}
 
 		vec3 g1 = c + u1*axis;
 		vec3 g2 = c + u2*axis;
@@ -652,6 +804,8 @@ namespace GEO {
 		// We can nearly have a generic mecanism for that !
 
 		double imposter_r = ::sqrt(imposter_r2);
+
+
 		cells.begin_H_cell(c, axis, R2, g1, imposter_r, g2, imposter_r);
 
 		index_t h1 =
@@ -1116,6 +1270,22 @@ namespace GEO {
 	glBindVertexArray(0);
 	glUseProgram(0);
 	molecule_.nb_quadrics_ += nb_cells();
+    }
+
+    void Molecule::MixedComplexCells::begin_H_cell(const Hyperboloid& H) {
+	double r = H.r_max();
+	begin_H_cell(
+	    H.center_, H.axis_, H.R2_,
+	    H.center_+H.u1_*H.axis_, r,
+	    H.center_+H.u2_*H.axis_, r
+	);
+    }
+
+    void Molecule::MixedComplexCells::copy_facet_planes() {
+	index_t c = nb_cells()-2;
+	for(const vec4f& P: cell_planes(c)) {
+	    cell_facet_plane_.push_back(vec4f(P));
+	}
     }
 
     void Molecule::MixedComplexCells::add_shrunk_power_facet(
