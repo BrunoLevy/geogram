@@ -482,19 +482,16 @@ namespace GEO {
 		const double t2 =  1.0/shrink_factor_;
 		double u1 = dot(p1-c,axis);
 		double u2 = dot(p2-c,axis);
-		auto [rmin2, rmax2] = Hcell_radius(t1,t2,R2,u1,u2);
 
-		if(discard_empty_cells_ && rmin2 < 0.0 && rmax2 < 0.0) {
+		Hyperboloid H(c, axis, t1, t2, R2, u1, u2);
+		if(discard_empty_cells_ && H.empty()) {
+		    continue;
+		}
+		if(single_sheet_only_ && H.two_sheeted()) {
 		    continue;
 		}
 
-		if(single_sheet_only_ && Hcell_is_two_sheeted(t1,t2,R2,u1,u2)) {
-		    continue;
-		}
-
-		double imposter_r = ::sqrt(rmax2);
-
-		cells.begin_H_cell(c, axis, R2, p1, imposter_r, p2, imposter_r);
+		cells.begin_H_cell(H);
 
 		// generate the two polygonal caps
 		index_t h = h0;

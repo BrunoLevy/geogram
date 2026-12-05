@@ -48,7 +48,7 @@
 #include <geogram_gfx/mesh/mesh_gfx.h>
 #include <geogram_gfx/GLUP/GLUP_buffer_object.h>
 #include "power_diagram.h"
-
+#include "hyperboloid.h"
 
 namespace GEO {
 
@@ -287,6 +287,15 @@ namespace GEO {
 		cell_eqn_2_.emplace_back(vec3f(axis), 0.0f);
 		cell_imposter_1_.emplace_back(vec3f(impos1),float(Rimpos1));
 		cell_imposter_2_.emplace_back(vec3f(impos2),float(Rimpos2));
+	    }
+
+	    void begin_H_cell(const Hyperboloid& H) {
+		double r = H.r_max();
+		begin_H_cell(
+		    H.center_, H.axis_, H.R2_,
+		    H.center_+H.u1_*H.axis_, r,
+		    H.center_+H.u2_*H.axis_, r
+		);
 	    }
 
 
