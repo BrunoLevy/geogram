@@ -295,6 +295,15 @@ namespace GEO {
 	     */
 	    void begin_H_cell(const Hyperboloid& H);
 
+	    /**
+	     * \brief Starts creating a hyperboloid cell
+	     * \param[in] H representation of the hyperboloid
+	     *  (internal class in molecule.cpp)
+	     * \param[in] c , r alternative center and radius for imposter,
+	     *  used if \p r is smaller than radius computed from \p H
+	     */
+	    void begin_H_cell(const Hyperboloid& H, const vec3& c, double r);
+
 	    void end_cell() {
 		index_t total_nb_cell_facets = cell_facet_plane_.size();
 		cell_facet_ptr_.push_back(total_nb_cell_facets);

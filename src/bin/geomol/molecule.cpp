@@ -192,12 +192,6 @@ namespace GEO {
 		return false;
 	    }
 
-	    /*
-	    std::cerr << "[" << u1_ << " " << ugap1 << " "
-		      << ugap2 << " " << u2_ << "]" << std::endl;
-	    */
-
-	    // double u1 = u1_;
 	    double u2 = u2_;
 	    if(ugap1 > u1_) {
 		u2_ = ugap1;
@@ -462,121 +456,6 @@ namespace GEO {
 	}
     }
 
-    /*************************************************/
-    /*** Utilities to manipulate H cell equations  ***/
-    /*************************************************/
-
-    // Given the quadric equation (zero at center and U along axis):
-    //    alpha U^2 + beta (V^2+W^2) + R2 = 0
-    // This function computes the min and max radius r^2(U) along the U axis
-    //   defined by: V^2+W^2 = r^2(U)
-    // r^2(U) is given by (when it exists, that is, r^2(U) > 0):
-    //    r^2(U) = - (alpha U^2 + R2) / beta
-    inline std::pair<double,double> Hcell_radius(
-	double alpha, double beta, double R2,
-	double u1, double u2
-    ) {
-	double r2_1 = -(alpha*u1*u1+R2)/beta;
-	double r2_2 = -(alpha*u2*u2+R2)/beta;
-	double r2_min = std::min(r2_1,r2_2);
-	double r2_max = std::max(r2_1,r2_2);
-	if(u1*u2 < 0) {
-	    double r2_0 = -R2/beta;
-	    r2_min = std::min(r2_min,r2_0);
-	    r2_max = std::max(r2_max,r2_0);
-	}
-	return {r2_min, r2_max};
-    }
-
-    // Given the quadric equation (zero at center and U along axis):
-    //    alpha U^2 + beta (V^2+W^2) + R2 = 0
-    //    with alpha and beta of different signs (hyperboloid)
-    // Given the interval [u1,u2] for U,
-    // tests whether the interval spans a single sheet or two sheets
-    bool Hcell_is_two_sheeted(
-	double alpha, double beta, double R2,
-	double u1, double u2
-    ) {
-	geo_argused(beta);
-	double u = -R2/alpha;
-	if(u < 0.0) {
-	    return false;
-	}
-	u = ::sqrt(u);
-	if(u < u1 || u > u2) {
-	    u = -u;
-	}
-	return (u >= u1 && u <= u2);
-    }
-
-
-    // Given the quadric equation (zero at center and U along axis):
-    //    alpha U^2 + beta (V^2+W^2) + R2 = 0
-    // this function restricts an interval [u1,u2] along the U direction
-    // If the quadric is a dual-sheeted hyperboloid, the interval is replaced
-    // with:
-    // - [u,u2] if u1 is in the empty space (r2(u1)<0)
-    // - [u1,u] if u2 is in the empty space (r2(u2)<0)
-    // where u is defined by r2(u)=0
-    // r2max: radius of the imposter (needs to be centered on the quadric's axis)
-
-    inline void Hcell_restrict(
-	double alpha, double beta, double R2, double r2_max,
-	double& u1, double& u2
-    ) {
-	double r2_1 = -(alpha*u1*u1+R2)/beta;
-	double r2_2 = -(alpha*u2*u2+R2)/beta;
-
-	geo_assert(u2 >= u1);
-	// cell should bnot be completely empty
-	geo_assert(r2_1 >= 0.0 || r2_2 >= 0.0);
-
-	double u = -R2/alpha;
-
-	// if u > 0, it is a 2-sheeted hyperboloid, and we try
-	// nibbling the empty space (between the two sheets) if
-	// [u1,u2] straddles it
-	if(u > 0) {
-	    u = ::sqrt(u);
-	    if(u < u1 || u > u2) {
-		u = -u;
-	    }
-	    if(u >= u1 && u <= u2) {
-		if(r2_1 < 0 && r2_2 >= 0) {
-		    u1 = u;
-		    r2_1 = 0.0;
-		} else if(r2_1 >= 0 && r2_2 < 0) {
-		    u2 = u;
-		    r2_2 = 0.0;
-		}
-	    }
-	}
-
-	if(r2_1 > r2_max || r2_2 > r2_max) {
-	    // cell completely inside quadric
-	    if(r2_1 > r2_max && r2_2 > r2_max && u1*u2 > 0) {
-		u1 = 0.0;
-		u2 = 0.0;
-		return;
-	    }
-
-	    return; // code below is wrong! H2 cells have missing parts
-	    /*
-	    double u = -(beta * r2_max + R2) / alpha;
-	    double uu1 = std::min(-u,u);
-	    double uu2 = std::max(-u,u);
-	    if(r2_1 > r2_max && uu1 >= u1 && uu1 <= u2) {
-		u1 = uu1;
-		r2_1 = r2_max;
-	    }
-	    if(r2_2 > r2_max && uu2 >= u1 && uu2 <= u2) {
-		u2 = uu2;
-		r2_2 = r2_max;
-	    }
-	    */
-	}
-    }
-
     /**********************************************************************/
 
     // H1 cells are polygonal prisms aligned with the edges of the
@@ -754,59 +633,43 @@ namespace GEO {
 		    }
 		}
 
-		double imposter_r2 = 0.0;
-		for(index_t lv2=0; lv2<3; ++lv2) {
-		    double r2 = length2((p[lv2]-c));
-		    imposter_r2 = std::max(imposter_r2,r2);
-		}
 		const double t1 = -1.0/(1.0-shrink_factor_);
 		const double t2 =  1.0/shrink_factor_;
-		auto [rmin2, rmax2] = Hcell_radius(t2,t1,R2,u1,u2);
-		if(discard_empty_cells_ && rmin2 < 0.0 && rmax2 < 0.0) {
-		    continue;
-		}
-		if(discard_empty_cells_ && rmin2 > imposter_r2) {
-		    continue;
-		}
-
-		// If we have a 2-sheeted hyperboloid, and if one of u1,u2 is
-		// in the gap, we can nibble the [u1,u2] interval (remove the
-		// gap)
+		Hyperboloid H(c, axis, t2, t1, R2, u1, u2);
 		if(discard_empty_cells_) {
-		    Hcell_restrict(t2,t1,R2,imposter_r2,u1,u2);
-		    if(u1 == 0.0 && u2 == 0.0) {
+		    auto [r2min, r2max] = H.r2_min_max();
+		    if(r2min < 0.0 && r2max < 0.0) { // HERE
+			continue;
+		    }
+		    double r2 = std::max({
+			    length2((p[0]-c)),
+			    length2((p[1]-c)),
+			    length2((p[2]-c))
+			});
+		    // cell totally inside hyperboloid
+		    if(r2min > r2) {
 			continue;
 		    }
 		}
 
-		// if(single_sheet_only_ &&
-		//   Hcell_is_two_sheeted(t1,t2,R2,u1,u2)) {
-		//    continue;
-		//}
-
-		vec3 g1 = c + u1*axis;
-		vec3 g2 = c + u2*axis;
-
-		// Try to gain a bit by using cylinder around triangle
-		vec3 ct = (1.0/3.0)*(p[0]+p[1]+p[2]);
-		double rt2 = std::max(
-		    std::max(length2(ct-p[0]),length2(ct-p[1])),
-		    length2(ct-p[2])
-		);
-		if(rt2 < imposter_r2) {
-		    imposter_r2 = rt2;
-		    g1 = ct + u1*axis;
-		    g2 = ct + u2*axis;
+		Hyperboloid H_sheet_2;
+		bool two_sheets = false;
+		if(split_dual_sheeted_) {
+		    two_sheets = H.split_sheets(H_sheet_2);
 		}
-		// End of "try to gain a little bit"
-		// We should probably try "two sheets" optim.
-		// We could generate *two primitives* instead of one !
-		// We can nearly have a generic mecanism for that !
 
-		double imposter_r = ::sqrt(imposter_r2);
+		// replace radical point with triangle barycenter if
+		// bounding radius is smaller (happens all the time
+		// for small shrink factor since radical point can
+		// drift quite far away from triangle)
+		vec3 ct = (1.0/3.0)*(p[0]+p[1]+p[2]);
+		double rt = ::sqrt(std::max({
+			    length2(ct-p[0]),
+			    length2(ct-p[1]),
+			    length2(ct-p[2])
+			}));
 
-
-		cells.begin_H_cell(c, axis, R2, g1, imposter_r, g2, imposter_r);
+		cells.begin_H_cell(H,ct,rt);
 
 		index_t h1 =
 		    diagram_->make_halfedge_from_t_lv_lv(tet1, lv[0], lv[1]);
@@ -826,6 +689,12 @@ namespace GEO {
 		    cells.add_shrunk_tet_facet(tet2,lf2,FLIPPED);
 		}
 		cells.end_cell();
+
+		if(two_sheets) {
+		    cells.begin_H_cell(H_sheet_2,ct,rt);
+		    cells.copy_facet_planes();
+		    cells.end_cell();
+		}
 	    }
 	}
     }
@@ -1279,6 +1148,25 @@ namespace GEO {
 	    H.center_+H.u1_*H.axis_, r,
 	    H.center_+H.u2_*H.axis_, r
 	);
+    }
+
+    void Molecule::MixedComplexCells::begin_H_cell(
+	const Hyperboloid& H, const vec3& c, double r
+    ) {
+	double Hr = H.r_max();
+	if(Hr <= r) {
+	    begin_H_cell(
+		H.center_, H.axis_, H.R2_,
+		H.center_+H.u1_*H.axis_, Hr,
+		H.center_+H.u2_*H.axis_, Hr
+	    );
+	} else {
+	    begin_H_cell(
+		H.center_, H.axis_, H.R2_,
+		c+H.u1_*H.axis_, r,
+		c+H.u2_*H.axis_, r
+	    );
+	}
     }
 
     void Molecule::MixedComplexCells::copy_facet_planes() {
