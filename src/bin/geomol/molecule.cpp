@@ -96,6 +96,9 @@ namespace GEO {
     class Hyperboloid {
     public:
 
+	/**
+	 * \brief Creates an uninitialized Hyperboloid
+	 */
 	Hyperboloid() {
 	}
 
@@ -551,7 +554,6 @@ namespace GEO {
 
     /**************************************************************************/
 
-
     // H2 cells are triangular prisms extruded from tetrahedra facets.
     // Their two triangular and three quadrangular facets are explicitly
     // constructed.
@@ -633,31 +635,6 @@ namespace GEO {
 		    }
 		}
 
-		const double t1 = -1.0/(1.0-shrink_factor_);
-		const double t2 =  1.0/shrink_factor_;
-		Hyperboloid H(c, axis, t2, t1, R2, u1, u2);
-		if(discard_empty_cells_) {
-		    auto [r2min, r2max] = H.r2_min_max();
-		    if(r2min < 0.0 && r2max < 0.0) { // HERE
-			continue;
-		    }
-		    double r2 = std::max({
-			    length2((p[0]-c)),
-			    length2((p[1]-c)),
-			    length2((p[2]-c))
-			});
-		    // cell totally inside hyperboloid
-		    if(r2min > r2) {
-			continue;
-		    }
-		}
-
-		Hyperboloid H_sheet_2;
-		bool two_sheets = false;
-		if(split_dual_sheeted_) {
-		    two_sheets = H.split_sheets(H_sheet_2);
-		}
-
 		// replace radical point with triangle barycenter if
 		// bounding radius is smaller (happens all the time
 		// for small shrink factor since radical point can
@@ -668,6 +645,42 @@ namespace GEO {
 			    length2(ct-p[1]),
 			    length2(ct-p[2])
 			}));
+
+		const double t1 = -1.0/(1.0-shrink_factor_);
+		const double t2 =  1.0/shrink_factor_;
+		Hyperboloid H(c, axis, t2, t1, R2, u1, u2);
+		if(discard_empty_cells_) {
+		    auto [r2min, r2max] = H.r2_min_max();
+
+		    // empty cell
+		    if(r2min < 0.0 && r2max < 0.0) {
+			continue;
+		    }
+
+		    // no intersection between hyperboloid tube
+		    // and prism tube
+		    if(rt + ::sqrt(r2max) < length(c - ct)) {
+			continue;
+		    }
+
+		    double r2 = std::max({
+			    length2((p[0]-c)),
+			    length2((p[1]-c)),
+			    length2((p[2]-c))
+			});
+
+		    // prism totally inside hyperboloid
+		    // (note: to be kept in slicing mode)
+		    if(r2min > r2) {
+			continue;
+		    }
+		}
+
+		Hyperboloid H_sheet_2;
+		bool two_sheets = false;
+		if(split_dual_sheeted_) {
+		    two_sheets = H.split_sheets(H_sheet_2);
+		}
 
 		cells.begin_H_cell(H,ct,rt);
 
