@@ -211,6 +211,23 @@ namespace GEO {
 	    }
 	}
 
+	/**
+	 * \brief Restricts the u interval in such a way that
+	 *  r() is not greater than \p rmax over [u1,u2]
+	 */
+	void restrict_u(double rmax) {
+	    double u = -(1.0/alpha_)*(beta_*rmax*rmax+R2_);
+	    if(u > 0.0) {
+		u = ::sqrt(u);
+		if(-u > u1_ && -u < u2_) {
+		    u1_ = -u;
+		}
+		if(u < u2_) {
+		    u2_ = u;
+		}
+	    }
+	}
+
     public:
 	// Where U is coordinate from center along axis
 	vec3   center_;
@@ -543,6 +560,7 @@ namespace GEO {
 
 		cells.end_cell();
 
+		// If there were two sheets, generate the second one
 		if(two_sheets) {
 		    cells.begin_H_cell(H_sheet_2);
 		    cells.copy_facet_planes();
@@ -657,11 +675,19 @@ namespace GEO {
 			continue;
 		    }
 
+
+		    double c_ct = length(c - ct);
+
 		    // no intersection between hyperboloid tube
 		    // and prism tube
-		    if(rt + ::sqrt(r2max) < length(c - ct)) {
+		    if(::sqrt(r2max) < c_ct - rt) {
 			continue;
 		    }
+
+		    if(::sqrt(r2min) > c_ct + rt) {
+			continue;
+		    }
+
 
 		    double r2 = std::max({
 			    length2((p[0]-c)),
@@ -674,6 +700,8 @@ namespace GEO {
 		    if(r2min > r2) {
 			continue;
 		    }
+
+		    H.restrict_u(c_ct + rt);
 		}
 
 		Hyperboloid H_sheet_2;
@@ -703,6 +731,7 @@ namespace GEO {
 		}
 		cells.end_cell();
 
+		// If there were two sheets, generate the second one
 		if(two_sheets) {
 		    cells.begin_H_cell(H_sheet_2,ct,rt);
 		    cells.copy_facet_planes();
@@ -773,6 +802,7 @@ namespace GEO {
 	    vec3 imp_c = 0.25*(p[0]+p[1]+p[2]+p[3]);
 
 	    // If tet is completely outside sphere then tet is solid
+	    // Note: should be kept in slicing mode
 	    carries_surface = false;
 	    for(index_t lf=0; lf<4; ++lf) {
 		vec3 p1 = p[diagram_->tet_facet_lv(lf,0)];
@@ -799,6 +829,11 @@ namespace GEO {
 		imp_R2 = std::max(imp_R2, length2(p[i]-imp_c));
 	    }
 	    double imp_R = ::sqrt(imp_R2);
+
+	    // no intersection between sphere and bounding sphere of imposter
+	    if(discard_empty_cells_ && length(c-imp_c) > R + imp_R) {
+		continue;
+	    }
 
 	    cells.begin_S_cell(c,R,imp_c,imp_R);
 
