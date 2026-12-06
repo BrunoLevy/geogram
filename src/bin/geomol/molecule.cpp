@@ -211,12 +211,20 @@ namespace GEO {
 	    }
 	}
 
+
+	/**
+	 * \brief Finds the value of u that corresponds to a given radius
+	 */
+	double r_to_u2(double r) {
+	    return -(1.0/alpha_)*(beta_*r*r+R2_);
+	}
+
 	/**
 	 * \brief Restricts the u interval in such a way that
 	 *  r() is not greater than \p rmax over [u1,u2]
 	 */
-	void restrict_u(double rmax) {
-	    double u = -(1.0/alpha_)*(beta_*rmax*rmax+R2_);
+	void restrict_u_by_r(double rmax) {
+	    double u = r_to_u2(rmax);
 	    if(u > 0.0) {
 		u = ::sqrt(u);
 		if(-u > u1_ && -u < u2_) {
@@ -226,6 +234,22 @@ namespace GEO {
 		    u2_ = u;
 		}
 	    }
+	}
+
+	double u1() const {
+	    return u1_;
+	}
+
+	double u2() const {
+	    return u2_;
+	}
+
+	void set_u1(double u1) {
+	    u1_ = u1;
+	}
+
+	void set_u2(double u2) {
+	    u2_ = u2;
 	}
 
     public:
@@ -676,18 +700,19 @@ namespace GEO {
 		    }
 
 
+		    double rmin = ::sqrt(r2min);
+		    double rmax = ::sqrt(r2max);
 		    double c_ct = length(c - ct);
 
 		    // no intersection between hyperboloid tube
 		    // and prism tube
-		    if(::sqrt(r2max) < c_ct - rt) {
+		    if(rmax < c_ct - rt) {
 			continue;
 		    }
 
-		    if(::sqrt(r2min) > c_ct + rt) {
+		    if(rmin > c_ct + rt) {
 			continue;
 		    }
-
 
 		    double r2 = std::max({
 			    length2((p[0]-c)),
@@ -701,7 +726,23 @@ namespace GEO {
 			continue;
 		    }
 
-		    H.restrict_u(c_ct + rt);
+
+		    // distance between radical point and three walls
+		    // of the prism
+		    double d_c_pi[3];
+		    for(index_t lv=0; lv<3; ++lv) {
+			vec3 p1 = p[lv];
+			vec3 p2 = p[(lv+1)%3];
+			vec3 n = normalize(cross(p2-p1,axis));
+			d_c_pi[lv] = dot(c-p1,n);
+		    }
+
+		    // prism totally outside hyperboloid
+		    if(std::max({d_c_pi[0], d_c_pi[1], d_c_pi[2]}) > rmax) {
+			continue;
+		    }
+
+                    H.restrict_u_by_r(c_ct + rt);
 		}
 
 		Hyperboloid H_sheet_2;
