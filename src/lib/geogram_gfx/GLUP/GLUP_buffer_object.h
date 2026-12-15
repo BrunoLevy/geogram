@@ -111,6 +111,16 @@ namespace GLUP {
         BufferObject() {
 	}
 
+	BufferObject(const BufferObject& rhs) {
+	    type_ = UNINITIALIZED;
+	    geo_assert(rhs.type_ == UNINITIALIZED);
+	}
+
+	BufferObject& operator=(const BufferObject& rhs) {
+	    geo_assert(type_ == UNINITIALIZED);
+	    geo_assert(rhs.type_ == UNINITIALIZED);
+	}
+
 	/**
 	 * \brief BufferObject destructor
 	 */

@@ -691,6 +691,8 @@ namespace GEO {
 		const double t1 = -1.0/(1.0-shrink_factor_);
 		const double t2 =  1.0/shrink_factor_;
 		Hyperboloid H(c, axis, t2, t1, R2, u1, u2);
+
+
 		if(discard_empty_cells_) {
 		    auto [r2min, r2max] = H.r2_min_max();
 
@@ -742,7 +744,7 @@ namespace GEO {
 			continue;
 		    }
 
-                    H.restrict_u_by_r(c_ct + rt);
+		    H.restrict_u_by_r(c_ct + rt);
 		}
 
 		Hyperboloid H_sheet_2;
@@ -750,6 +752,7 @@ namespace GEO {
 		if(split_dual_sheeted_) {
 		    two_sheets = H.split_sheets(H_sheet_2);
 		}
+
 
 		cells.begin_H_cell(H,ct,rt);
 
@@ -1052,7 +1055,7 @@ namespace GEO {
 	    cells_[CELL_TYPE_H2].set_program(H_program_);
 	}
 	if(empty_VAO_ == 0) {
-	    Logger::out("geomol") << "Creating empty VAO" << std::endl;
+	    Logger::out("geomol") << "Creating VAO" << std::endl;
 	    glGenVertexArrays(1, &empty_VAO_);
 	}
     }
@@ -1260,7 +1263,7 @@ namespace GEO {
 
     void Molecule::MixedComplexCells::copy_facet_planes() {
 	index_t c = nb_cells()-2;
-	for(const vec4f& P: cell_planes(c)) {
+	for(vec4f P: cell_planes(c)) {
 	    cell_facet_plane_.push_back(vec4f(P));
 	}
     }

@@ -573,12 +573,12 @@ namespace GEO {
 		unsigned int, unsigned int, MixedComplexCells&
 	    )
 	) {
-	    Stopwatch W(String::format("cells_%d",cell_type),verbose_);
+	    Stopwatch W(String::format("cells_%u",cell_type),verbose_);
 	    cells_[cell_type].clear();
 	    index_t nb_threads = Process::maximum_concurrent_threads();
 	    nb_threads = std::min(nb_threads, MAX_THREADS);
 	    if(verbose_) {
-		Logger::out(String::format("cells_%d",cell_type))
+		Logger::out(String::format("cells_%u",cell_type))
 		    << "nb threads=" << nb_threads << std::endl;
 	    }
 	    if(nb_threads > 1 && n >= 2*MIN_JOB_SIZE) {
