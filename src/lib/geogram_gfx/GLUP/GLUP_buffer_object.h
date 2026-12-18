@@ -111,14 +111,31 @@ namespace GLUP {
         BufferObject() {
 	}
 
+	/**
+	 * \brief BufferObject copy constructor
+	 * \param[in] rhs the BufferObject to be copied
+	 * \details Only valid if \p rhs is uninitialized. It is there to allow
+	 *   storing BufferObject's in a vector for instance.
+	 */
 	BufferObject(const BufferObject& rhs) {
-	    type_ = UNINITIALIZED;
 	    geo_assert(rhs.type_ == UNINITIALIZED);
+	    type_ = UNINITIALIZED;
+	    texture_ = 0;
+	    BO_ = 0;
+	    width_ = 0;
+	    height_ = 0;
 	}
 
+	/**
+	 * \brief BufferObject copy constructor
+	 * \param[in] rhs the BufferObject to be copied
+	 * \details Only valid if \p rhs is uninitialized. It is there to allow
+	 *   storing BufferObject's in a vector for instance.
+	 */
 	BufferObject& operator=(const BufferObject& rhs) {
 	    geo_assert(type_ == UNINITIALIZED);
 	    geo_assert(rhs.type_ == UNINITIALIZED);
+	    return *this;
 	}
 
 	/**
@@ -237,7 +254,7 @@ namespace GLUP {
 	}
 
 	/**
-	 * \brief Active_Units a unit
+	 * \brief Selects active unit
 	 * \param[in] unit a unit id (either a texture unit or a buffer unit,
 	 *  depending on default buffer type).
 	 */
