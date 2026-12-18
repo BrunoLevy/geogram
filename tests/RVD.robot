@@ -145,7 +145,7 @@ Run Test With Dual
     ...    The name of the dual input file is taken from the test name.
     ...    The name of the original input file is computed from the test name: input_dual.ext -> input.ext
     ${input_name} =    Replace String    ${TEST_NAME}    _dual.    .
-    run command    compute_RVD    algo:predicates=exact    algo:nn_search=BNN    ${DATADIR}${/}${input_name}    ${DATADIR}${/}${TEST_NAME}
+    run command    compute_RVD    dbg:SOS_ADDRESS=true     algo:predicates=exact    algo:nn_search=BNN    ${DATADIR}${/}${input_name}    ${DATADIR}${/}${TEST_NAME}
 
 Run Test With 2 Files
     [Arguments]    ${input_name1}    ${input_name2}

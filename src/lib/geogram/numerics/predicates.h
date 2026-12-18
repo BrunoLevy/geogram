@@ -80,6 +80,9 @@ namespace GEO {
 	[[deprecated("SOS mode is always lexico")]]
         void GEOGRAM_API set_SOS_mode(SOSMode m);
 
+	[[deprecated("This function will disappear very soon (do not use!)")]]
+        void GEOGRAM_API set_SOS_mode_internal(SOSMode m);
+
         /**
          * \brief Gets the current mode for handling symbolic perturbations.
          * \return one of SOS_ADDRESS, SOS_LEXICO

@@ -60,6 +60,8 @@
 #include <io.h> // for _isatty()
 #endif
 
+#include <geogram/numerics/predicates.h> // temporary, for #418
+
 /**
  * \brief Checks argument type
  * \details Checks if argument type \p type is in allowed types \p
@@ -707,6 +709,13 @@ namespace GEO {
             // Re-initialize stopwatch so that it will enable
             // global log if sys:stats is set.
             Stopwatch::initialize();
+
+	    // Temporary, for #418
+	    if(CmdLine::get_arg_bool("dbg:SOS_ADDRESS")) {
+		Logger::out("PCK") << "Switching SOS mode to SOS_ADDRESS"
+				   << std::endl;
+		PCK::set_SOS_mode_internal(PCK::SOS_ADDRESS);
+	    }
 
             return true;
         }
