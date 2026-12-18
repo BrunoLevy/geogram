@@ -80,8 +80,8 @@ namespace {
 
     using namespace GEO;
 
-    // GEO::PCK::SOSMode SOS_mode_ = GEO::PCK::SOS_LEXICO;
-    GEO::PCK::SOSMode SOS_mode_ = GEO::PCK::SOS_ADDRESS;
+    GEO::PCK::SOSMode SOS_mode_ = GEO::PCK::SOS_LEXICO;
+    // GEO::PCK::SOSMode SOS_mode_ = GEO::PCK::SOS_ADDRESS;
 
     /**
      * \brief Comparator class for nD points using lexicographic order.
