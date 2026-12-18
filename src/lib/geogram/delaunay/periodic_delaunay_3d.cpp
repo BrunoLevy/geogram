@@ -3070,10 +3070,6 @@ namespace GEO {
         }
 #endif
 
-        if(periodic_) {
-            PCK::set_SOS_mode(PCK::SOS_LEXICO);
-        }
-
         Stopwatch W("BRIO", benchmark_mode_);
         nb_vertices_non_periodic_ = nb_vertices;
 

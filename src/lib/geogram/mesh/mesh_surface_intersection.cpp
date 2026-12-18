@@ -284,13 +284,6 @@ namespace GEO {
 	remove_degenerate_triangles(mesh_);
 	mesh_colocate_vertices_no_check(mesh_);
 	mesh_remove_bad_facets_no_check(mesh_);
-
-        // Set symbolic perturbation mode to lexicographic order
-        // on point coordinates instead of point indices only,
-        // Needed to get compatible triangulations on coplanar faces
-        // (example, cubes that touch on a facet).
-        SOS_bkp_ = PCK::get_SOS_mode();
-        PCK::set_SOS_mode(PCK::SOS_LEXICO);
     }
 
     void MeshSurfaceIntersection::intersect_get_intersections(
@@ -828,8 +821,6 @@ namespace GEO {
         if(use_radial_sort_) {
             build_Weiler_model();
         }
-
-        PCK::set_SOS_mode(SOS_bkp_);
     }
 
     void MeshSurfaceIntersection::intersect() {
@@ -1669,21 +1660,6 @@ namespace GEO {
 	    return;
 	}
 	Stopwatch W("Classify", verbose_);
-
-        // intersect_epilogue() restored the caller's SOS mode, so the ray
-        // casts below would break exact ties by point address (differs
-        // between platforms/allocators). Use the lexicographic mode, as
-        // during intersect(), and restore the caller's mode on exit.
-	// It is necessary, because whenever component classification cannot
-	// be done using initial vertices, one needs to create exact points
-	// stored in temporaries, see compute_component_inclusion_bits_exact()
-        struct SOSModeGuard {
-            SOSModeGuard() : bkp(PCK::get_SOS_mode()) {
-                PCK::set_SOS_mode(PCK::SOS_LEXICO);
-            }
-            ~SOSModeGuard() { PCK::set_SOS_mode(bkp); }
-            PCK::SOSMode bkp;
-        } sos_mode_guard;
 
         // Takes as input a Weiler model, with duplicated interfaces,
         // operand bit (that indices for each triangle the set of operands

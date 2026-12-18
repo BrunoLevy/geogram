@@ -315,12 +315,6 @@ int main(int argc, char** argv) {
 
 	std::shared_ptr<Mesh> Omega = build_Omega(shape);
 
-
-	// Some points are temporaries that are generated, so we
-	// need to activate lexicographic mode.
-	// (TODO: store them in "points mesh", and test both modes!)
-	PCK::set_SOS_mode(PCK::SOS_LEXICO);
-
 	Mesh P;
 	Attribute<index_t> attr_status(
 	    P.vertices.attributes(), "status"

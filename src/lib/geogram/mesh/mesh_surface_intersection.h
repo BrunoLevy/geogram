@@ -582,8 +582,6 @@ namespace GEO {
     bool detect_intersecting_neighbors_;
     bool use_radial_sort_;
 
-    PCK::SOSMode SOS_bkp_;
-
     index_t monster_threshold_;
     bool dry_run_;
     friend class MeshInTriangle;
