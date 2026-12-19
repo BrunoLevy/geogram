@@ -732,11 +732,11 @@ namespace GEO {
 		    // distance between radical point and three walls
 		    // of the prism
 		    double d_c_pi[3];
-		    for(index_t lv=0; lv<3; ++lv) {
-			vec3 p1 = p[lv];
-			vec3 p2 = p[(lv+1)%3];
+		    for(index_t tlv=0; tlv<3; ++tlv) {
+			vec3 p1 = p[tlv];
+			vec3 p2 = p[(tlv+1)%3];
 			vec3 n = normalize(cross(p2-p1,axis));
-			d_c_pi[lv] = dot(c-p1,n);
+			d_c_pi[tlv] = dot(c-p1,n);
 		    }
 
 		    // prism totally outside hyperboloid
