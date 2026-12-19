@@ -309,6 +309,9 @@ namespace {
     }
 }
 
+// For #418: private function to change SOS mode.
+// For the _dual test suite, some points coincide *exactly*
+// hence the (purely geometric) lexico mode does not work.
 namespace GEO {
     namespace PCK {
         void GEOGRAM_API set_SOS_mode_internal(SOSMode m);
