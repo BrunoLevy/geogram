@@ -1569,6 +1569,19 @@ namespace GEO {
 	    // SOS_mode_ = m;
         }
 
+        /**
+         * \brief Sets the current mode for handling symbolic perturbations
+         *  (SOS for Simulation Of Simplicity).
+         * \param[in] m one of SOS_ADDRESS, SOS_LEXICO
+         * \details If SOS_ADDRESS mode is used, then points are supposed
+         *  to be allocated in a fixed array, and the same point always
+         *  designated by the same address. If SOS_LEXICO is used then points
+         *  are sorted in lexicographic order for computing the symbolic
+         *  perturbation. SOS_LEXICO works for points that are generated
+         *  dynamically (with no fixed address).
+         */
+	void GEOGRAM_API set_SOS_mode_internal(SOSMode m);
+
         void set_SOS_mode_internal(SOSMode m) {
 	    SOS_mode_ = m;
         }

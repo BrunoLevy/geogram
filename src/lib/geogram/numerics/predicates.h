@@ -67,21 +67,11 @@ namespace GEO {
         enum SOSMode { SOS_ADDRESS, SOS_LEXICO };
 
         /**
-         * \brief Sets the current mode for handling symbolic perturbations
-         *  (SOS for Simulation Of Simplicity).
-         * \param[in] m one of SOS_ADDRESS, SOS_LEXICO
-         * \details If SOS_ADDRESS mode is used, then points are supposed
-         *  to be allocated in a fixed array, and the same point always
-         *  designated by the same address. If SOS_LEXICO is used then points
-         *  are sorted in lexicographic order for computing the symbolic
-         *  perturbation. SOS_LEXICO works for points that are generated
-         *  dynamically (with no fixed address).
+         * \brief Does nothing, function will be removed.
+         * \param[in] m one of SOS_ADDRESS, SOS_LEXICO, ignored
          */
 	[[deprecated("SOS mode is always lexico")]]
         void GEOGRAM_API set_SOS_mode(SOSMode m);
-
-	[[deprecated("This function will disappear very soon (do not use!)")]]
-        void GEOGRAM_API set_SOS_mode_internal(SOSMode m);
 
         /**
          * \brief Gets the current mode for handling symbolic perturbations.

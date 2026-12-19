@@ -307,7 +307,12 @@ namespace {
         SaveRVDCells callback(RVD_mesh);
         RVD->for_each_polyhedron(callback);
     }
+}
 
+namespace GEO {
+    namespace PCK {
+        void GEOGRAM_API set_SOS_mode_internal(SOSMode m);
+    }
 }
 
 int main(int argc, char** argv) {
@@ -376,6 +381,13 @@ int main(int argc, char** argv) {
         ) {
             return 1;
         }
+
+	// Temporary, for #418
+	if(CmdLine::get_arg_bool("dbg:SOS_ADDRESS")) {
+	    Logger::out("PCK") << "Switching SOS mode to SOS_ADDRESS"
+			       << std::endl;
+	    PCK::set_SOS_mode_internal(PCK::SOS_ADDRESS);
+	}
 
         if(CmdLine::get_arg_bool("RVD_cells")) {
             CmdLine::set_arg("volumetric",true);
