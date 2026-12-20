@@ -165,8 +165,13 @@ namespace GLUP {
 
 	/**
 	 * \brief Registers GLSL sources for using portable wrappers around
-	 *  buffers.
-	 * \TODOC
+	 *  buffers, providing transparent access to the different backends for
+	 *  buffers (SSBOs, TBOs and TEXTURE_2D).
+	 * \details Shaders can import <GLUP/buffers.h> then access buffers
+	 *  through GLUP_DECLARE_BUFFER(T,NAME) abstraction macro, where
+	 *  T is the type (one of float, int, uint, vec2, ivec2, uvec2 ...)
+	 *  and NAME is the name of the variable. This generates a function
+	 *  T NAME(idx) that looks up the buffer at a given index.
 	 */
 	static void register_GLSL_sources();
 

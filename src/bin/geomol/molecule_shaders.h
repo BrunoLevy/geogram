@@ -6,48 +6,16 @@
 namespace {
 
     void register_geomol_shader_utilities() {
-	if(GLUP::BufferObject::default_type() == GLUP::BufferObject::SSBO) {
-	    GEO::GLSL::register_GLSL_include_file("geomol/buffers.h",
+	GEO::GLSL::register_GLSL_include_file("geomol/buffers.h",
             R"(
-            #define declare_BO(T,X) \
-              layout(std430) readonly buffer X##_BO { T X##_d[]; }; \
-              T X(int idx) { return X##_d[idx]; }
-
-            declare_BO(uint, facet_ptr)
-            declare_BO(vec4, facet_plane)
-            declare_BO(vec4, cell_eqn_1)
-            declare_BO(vec4, cell_eqn_2)
-            declare_BO(vec4, cell_imposter_1)
-            declare_BO(vec4, cell_imposter_2)
+            GLUP_DECLARE_BUFFER(uint, facet_ptr)
+            GLUP_DECLARE_BUFFER(vec4, facet_plane)
+            GLUP_DECLARE_BUFFER(vec4, cell_eqn_1)
+            GLUP_DECLARE_BUFFER(vec4, cell_eqn_2)
+            GLUP_DECLARE_BUFFER(vec4, cell_imposter_1)
+            GLUP_DECLARE_BUFFER(vec4, cell_imposter_2)
             )"
-            );
-	} else {
-	    GEO::GLSL::register_GLSL_include_file("geomol/buffers.h",
-            R"(
-            uniform glup_uBuffer facet_ptr_BO;
-            uint facet_ptr(int idx) { return glup_fetch(facet_ptr_BO,idx).x; }
-
-            uniform glup_Buffer facet_plane_BO;
-            vec4 facet_plane(int idx) { return glup_fetch(facet_plane_BO,idx); }
-
-            uniform glup_Buffer cell_eqn_1_BO;
-            vec4 cell_eqn_1(int idx) { return glup_fetch(cell_eqn_1_BO,idx); }
-
-            uniform glup_Buffer cell_eqn_2_BO;
-            vec4 cell_eqn_2(int idx) { return glup_fetch(cell_eqn_2_BO,idx); }
-
-            uniform glup_Buffer cell_imposter_1_BO;
-            vec4 cell_imposter_1(int idx) {
-               return glup_fetch(cell_imposter_1_BO,idx);
-            }
-
-            uniform glup_Buffer cell_imposter_2_BO;
-            vec4 cell_imposter_2(int idx) {
-               return glup_fetch(cell_imposter_2_BO,idx);
-            }
-            )"
-	    );
-	}
+        );
 
         // Utilities for fragment shaders:
         // - clipping by cells and clipping by user clip plane

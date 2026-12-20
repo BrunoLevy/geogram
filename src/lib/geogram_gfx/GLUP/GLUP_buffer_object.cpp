@@ -326,12 +326,65 @@ namespace GLUP {
 	    return;
 	}
 	GLSL_sources_registered_ = true;
+
 	if(default_type() == TEXTURE_2D) {
-	    GEO::GLSL::register_GLSL_include_file("GLUP/buffers.h",
+	    GEO::GLSL::register_GLSL_include_file("GLUP/sampler_buffer_types.h",
             R"(
             #define glup_Buffer  sampler2D
             #define glup_iBuffer isampler2D
             #define glup_uBuffer usampler2D
+            )"
+	    );
+	} else if(default_type() == TBO) {
+	    GEO::GLSL::register_GLSL_include_file("GLUP/sampler_buffer_types.h",
+            R"(
+            #define glup_Buffer  samplerBuffer
+            #define glup_iBuffer isamplerBuffer
+            #define glup_uBuffer usamplerBuffer
+            )"
+	    );
+	};
+
+	if(default_type() == TEXTURE_2D || default_type() == TBO) {
+	    GEO::GLSL::register_GLSL_include_file("GLUP/sampler_buffer_unpack.h",
+            R"(
+            #define glup_float_Buffer glup_Buffer
+            #define glup_int_Buffer   glup_iBuffer
+            #define glup_uint_Buffer  glup_uBuffer
+            #define glup_vec2_Buffer  glup_Buffer
+            #define glup_ivec2_Buffer glup_iBuffer
+            #define glup_uvec2_Buffer glup_uBuffer
+            #define glup_vec3_Buffer  glup_Buffer
+            #define glup_ivec3_Buffer glup_iBuffer
+            #define glup_uvec3_Buffer glup_uBuffer
+            #define glup_vec4_Buffer  glup_Buffer
+            #define glup_ivec4_Buffer glup_iBuffer
+            #define glup_uvec4_Buffer glup_uBuffer
+
+            float glup_unpack_float(in vec4 v) { return v.x;   }
+            vec2  glup_unpack_vec2(in vec4 v)  { return v.xy;  }
+            vec3  glup_unpack_vec3(in vec4 v)  { return v.xyz; }
+            vec4  glup_unpack_vec4(in vec4 v)  { return v;     }
+
+            int   glup_unpack_int(in ivec4 v)    { return v.x;   }
+            ivec2 glup_unpack_ivec2(in ivec4 v)  { return v.xy;  }
+            ivec3 glup_unpack_ivec3(in ivec4 v)  { return v.xyz; }
+            ivec4 glup_unpack_ivec4(in ivec4 v)  { return v;     }
+
+            uint  glup_unpack_uint(in uvec4 v)   { return v.x;   }
+            uvec2 glup_unpack_uvec2(in uvec4 v)  { return v.xy;  }
+            uvec3 glup_unpack_uvec3(in uvec4 v)  { return v.xyz; }
+            uvec4 glup_unpack_uvec4(in uvec4 v)  { return v;     }
+
+            )"
+	    );
+	};
+
+
+	if(default_type() == TEXTURE_2D) {
+	    GEO::GLSL::register_GLSL_include_file("GLUP/sampler_buffer_fetch.h",
+            R"(
+            //import <GLUP/sampler_buffer_types.h>
 
             vec4 glup_fetch(in glup_Buffer B, in int idx) {
                int W = textureSize(B,0).x;
@@ -350,11 +403,9 @@ namespace GLUP {
             )"
             );
 	} else if(default_type() == TBO) {
-	  GEO::GLSL::register_GLSL_include_file("GLUP/buffers.h",
+	  GEO::GLSL::register_GLSL_include_file("GLUP/sampler_buffer_fetch.h",
           R"(
-          #define glup_Buffer  samplerBuffer
-          #define glup_iBuffer isamplerBuffer
-          #define glup_uBuffer usamplerBuffer
+          //import <GLUP/sampler_buffer_types.h>
 
           vec4 glup_fetch(in samplerBuffer B, in int idx) {
              return texelFetch(B,idx);
@@ -367,30 +418,33 @@ namespace GLUP {
           uvec4 glup_fetch(in usamplerBuffer B, in int idx) {
              return texelFetch(B,idx);
           }
-
           )"
           );
-	} else if(default_type() == SSBO) {
+	}
+
+	if(default_type() == TEXTURE_2D || default_type() == TBO) {
 	  GEO::GLSL::register_GLSL_include_file("GLUP/buffers.h",
           R"(
-          #define GLUP_SSBO
-          #define glup_Buffer  float
-          #define glup_iBuffer int
-          #define glup_uBuffer uint
-          vec4 glup_fetch(in glup_Buffer B, in int idx) {
-             return vec4(0.0,0.0,0.0,0.0);
-          }
-
-          ivec4 glup_fetch(in glup_iBuffer B, in int idx) {
-             return ivec4(0,0,0,0);
-          }
-
-          uvec4 glup_fetch(in glup_uBuffer B, in int idx) {
-             return uvec4(0u,0u,0u,0u);
-          }
+          //import <GLUP/sampler_buffer_types.h>
+          //import <GLUP/sampler_buffer_fetch.h>
+          //import <GLUP/sampler_buffer_unpack.h>
+          #define GLUP_DECLARE_BUFFER(T,name) \
+             uniform glup_##T##_Buffer name##_BO; \
+             T name(int idx) {return glup_unpack_##T(glup_fetch(name##_BO,idx));}
           )"
 	  );
+	} else if(default_type() == SSBO) {
+	    GEO::GLSL::register_GLSL_include_file("GLUP/buffers.h",
+            R"(
+            // #define GLUP_SSBO
+            #define GLUP_DECLARE_BUFFER(T,X) \
+              layout(std430) readonly buffer X##_BO { T X##_d[]; }; \
+              T X(int idx) { return X##_d[idx]; }
+            )"
+	    );
+
 	}
+
 
     }
 
