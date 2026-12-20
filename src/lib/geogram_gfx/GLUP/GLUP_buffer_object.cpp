@@ -58,7 +58,7 @@ namespace GLUP {
     GLint BufferObject::max_TBO_size_ = 0;
     GLint BufferObject::max_texture_size_ = 0;
     BufferObject::Type BufferObject::default_type_ = UNINITIALIZED;
-    GLuint BufferObject::active_unit_ = 0;
+    GLuint BufferObject::active_binding_point_ = 0;
 
     /**************** reset() ****************************/
 
@@ -115,42 +115,42 @@ namespace GLUP {
 #endif
     }
 
-    /**************** active_unit() ****************************/
+    /**************** active_binding_point() ****************************/
 
-    void BufferObject::active_unit(GLuint unit) {
-	active_unit_ = unit;
+    void BufferObject::active_binding_point(GLuint bpoint) {
+	active_binding_point_ = bpoint;
 	switch(default_type()) {
 	case UNINITIALIZED:
 	    geo_assert_not_reached;
 	    break;
 	case TEXTURE_2D:
-	    active_unit_TEXTURE_2D(unit);
+	    active_binding_point_TEXTURE_2D(bpoint);
 	    break;
 	case TBO:
-	    active_unit_TBO(unit);
+	    active_binding_point_TBO(bpoint);
 	    break;
 	case SSBO:
-	    active_unit_SSBO(unit);
+	    active_binding_point_SSBO(bpoint);
 	    break;
 	}
     }
 
-    void BufferObject::active_unit_TEXTURE_2D(GLuint unit) {
-	glActiveTexture(GL_TEXTURE0 + unit);
+    void BufferObject::active_binding_point_TEXTURE_2D(GLuint bpoint) {
+	glActiveTexture(GL_TEXTURE0 + bpoint);
     }
 
-    void BufferObject::active_unit_TBO(GLuint unit) {
+    void BufferObject::active_binding_point_TBO(GLuint bpoint) {
 #ifdef GEO_TBO_SUPPORTED
-	glActiveTexture(GL_TEXTURE0 + unit);
+	glActiveTexture(GL_TEXTURE0 + bpoint);
 #else
-	geo_argused(unit);
+	geo_argused(bpoint);
 	geo_assert_not_reached;
 #endif
     }
 
-    void BufferObject::active_unit_SSBO(GLuint unit) {
-	geo_argused(unit);
-	// Does nothing, unit is memorized as active_unit_,
+    void BufferObject::active_binding_point_SSBO(GLuint bpoint) {
+	geo_argused(bpoint);
+	// Does nothing, bpoint is memorized as active_binding_point_,
 	// then bind() does the job.
 #ifndef GEO_SSBO_SUPPORTED
 	geo_assert_not_reached;
@@ -159,36 +159,36 @@ namespace GLUP {
 
     /**************** bind() ****************************/
 
-    void BufferObject::bind(GLuint unit) {
-	if(unit != 0) {
-	    active_unit(unit);
+    void BufferObject::bind(GLuint bpoint) {
+	if(bpoint != 0) {
+	    active_binding_point(bpoint);
 	} else {
-	    unit = active_unit_;
+	    bpoint = active_binding_point_;
 	}
 	switch(type_) {
 	case UNINITIALIZED:
 	    geo_assert_not_reached;
 	    break;
 	case TEXTURE_2D:
-	    bind_TEXTURE_2D(unit);
+	    bind_TEXTURE_2D(bpoint);
 	    break;
 	case TBO:
-	    bind_TBO(unit);
+	    bind_TBO(bpoint);
 	    break;
 	case SSBO:
-	    bind_SSBO(unit);
+	    bind_SSBO(bpoint);
 	    break;
 	}
     }
 
-    void BufferObject::bind_TEXTURE_2D(GLuint unit) {
+    void BufferObject::bind_TEXTURE_2D(GLuint bpoint) {
 	geo_debug_assert(texture_ != 0);
-	geo_argused(unit);
+	geo_argused(bpoint);
 	glBindTexture(GL_TEXTURE_2D, texture_);
     }
 
-    void BufferObject::bind_TBO(GLuint unit) {
-	geo_argused(unit);
+    void BufferObject::bind_TBO(GLuint bpoint) {
+	geo_argused(bpoint);
 #ifdef GEO_TBO_SUPPORTED
 	geo_debug_assert(BO_ != 0 && texture_ != 0);
 	glBindTexture(GL_TEXTURE_BUFFER, texture_);
@@ -197,11 +197,11 @@ namespace GLUP {
 #endif
     }
 
-    void BufferObject::bind_SSBO(GLuint unit) {
+    void BufferObject::bind_SSBO(GLuint bpoint) {
 #ifdef GEO_SSBO_SUPPORTED
-	glBindBufferBase(GL_SHADER_STORAGE_BUFFER,unit,BO_);
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER,bpoint,BO_);
 #else
-	geo_argused(unit);
+	geo_argused(bpoint);
 	geo_assert_not_reached;
 #endif
     }
@@ -289,8 +289,8 @@ namespace GLUP {
 	return default_type_;
     }
 
-    void BufferObject::set_program_buffer_unit_by_name(
-	GLuint program, const char* name, GLuint unit
+    void BufferObject::set_program_buffer_binding_point_by_name(
+	GLuint program, const char* name, GLuint bpoint
     ) {
 	switch(default_type()) {
 	case UNINITIALIZED:
@@ -299,7 +299,7 @@ namespace GLUP {
 	case TEXTURE_2D:
 	case TBO:
 	    // Note: needs to be a GLint, doew not work with GLuint (why?)
-	    GLSL::set_program_uniform_by_name(program, name, GLint(unit));
+	    GLSL::set_program_uniform_by_name(program, name, GLint(bpoint));
 	    break;
 	case SSBO: {
 #ifdef GEO_SSBO_SUPPORTED
@@ -311,7 +311,7 @@ namespace GLUP {
 				    << std::endl;
 		return;
 	    }
-	    glShaderStorageBlockBinding(program, block_index, unit);
+	    glShaderStorageBlockBinding(program, block_index, bpoint);
 #else
 	    geo_assert_not_reached;
 #endif

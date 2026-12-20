@@ -200,15 +200,15 @@ namespace GLUP {
 	 *  one with new data.
 	 * \param[in] nb number of items
 	 * \param[in] data a pointer to a contiguous array of \p nb items
-	 * \param[in] unit a unit this buffer will be bound to, or 0 if currently
-	 *  active unit should be used instead
-	 * \see active_unit()
+	 * \param[in] bpoint a binding point this buffer will be bound to,
+	 *   or 0 if currently active binding point should be used instead
+	 * \see active_binding_point()
 	 */
 	template <class T> void create_or_update(
-	    index_t nb, const T* data, GLuint unit=0
+	    index_t nb, const T* data, GLuint bpoint=0
 	) {
-	    if(unit != 0) {
-		active_unit(unit);
+	    if(bpoint != 0) {
+		active_binding_point(bpoint);
 	    }
 	    Type type = default_type();
 	    switch(type) {
@@ -225,8 +225,8 @@ namespace GLUP {
 		create_or_update_SSBO(nb,data);
 		break;
 	    }
-	    if(unit != 0) {
-		active_unit(0);
+	    if(bpoint != 0) {
+		active_binding_point(0);
 	    }
 	}
 
@@ -234,69 +234,70 @@ namespace GLUP {
 	 * \brief Creates an uninitialized BufferObject or updates an initialized
 	 *  one with new data.
 	 * \param[in] v a STL vector with the data
-	 * \param[in] unit a unit this buffer will be bound to, or 0 if currently
-	 *  active unit should be used instead
-	 * \see active_unit()
+	 * \param[in] bpoint a binding point this buffer will be bound to,
+	 *  or 0 if currently active binding point should be used instead
+	 * \see active_binding_point()
 	 */
 	template <class T> void create_or_update(
-	    const std::vector<T>& v, index_t unit=0
+	    const std::vector<T>& v, index_t bpoint=0
 	) {
-	    create_or_update(index_t(v.size()), v.data(), unit);
+	    create_or_update(index_t(v.size()), v.data(), bpoint);
 	}
 
 	/**
 	 * \brief Creates an uninitialized BufferObject or updates an initialized
 	 *  one with new data.
 	 * \param[in] v a geogram vector with the data
-	 * \param[in] unit a unit this buffer will be bound to, or 0 if currently
-	 *  active unit should be used instead
-	 * \see active_unit()
+	 * \param[in] bpoint a binding point this buffer will be bound to,
+	 *  or 0 if currently active bpoint should be used instead
+	 * \see active_binding_point()
 	 */
 	template <class T> void create_or_update(
-	    const GEO::vector<T>& v, index_t unit=0
+	    const GEO::vector<T>& v, index_t bpoint=0
 	) {
-	    create_or_update(v.size(), v.data(), unit);
+	    create_or_update(v.size(), v.data(), bpoint);
 	}
 
 	/**
-	 * \brief Selects active unit
-	 * \param[in] unit a unit id (either a texture unit or a buffer unit,
-	 *  depending on default buffer type).
+	 * \brief Selects active bpoint
+	 * \param[in] bpoint a binding point id (either a texture bpoint or
+	 *  a buffer bpoint, depending on default buffer type).
 	 */
-	static void active_unit(GLuint unit);
+	static void active_binding_point(GLuint bpoint);
 
 	/**
-	 * \brief Binds this buffer to a unit.
-	 * \details Calls active_unit(unit).
-	 * \param[in] unit a unit id (either a texture unit or a buffer unit,
-	 *  depending on default buffer type). If 0, use currently active unit.
+	 * \brief Binds this buffer to a bpoint.
+	 * \details Calls active_binding_point(bpoint).
+	 * \param[in] bpoint a bpoint id (either a texture unit or a buffer
+	 *  binding point, depending on default buffer type). If 0, use
+	 *  currently active binding point.
 	 */
-	void bind(GLuint unit=0);
+	void bind(GLuint bpoint=0);
 
 	/**
-	 * \brief Sets a program uniform buffer unit
-	 * \details \p unit is interpreted either as a texture unit or a SSBO
+	 * \brief Sets a program uniform buffer bpoint
+	 * \details \p bpoint is interpreted either as a texture bpoint or a SSBO
 	 *  binding point, depending on default_type().
 	 * \param[in] program the OpenGL program id
 	 * \param[in] name a string with the name of the uniform variable
-	 * \param[in] unit the unit
+	 * \param[in] bpoint the bpoint
 	 */
-	static void set_program_buffer_unit_by_name(
-	    GLuint program, const char* name, GLuint unit
+	static void set_program_buffer_binding_point_by_name(
+	    GLuint program, const char* name, GLuint bpoint
 	);
 
     protected:
-	static void active_unit_TEXTURE_2D(GLuint unit);
-	GEO_TBO_FUNC static void active_unit_TBO(GLuint unit);
-	GEO_SSBO_FUNC static void active_unit_SSBO(GLuint unit);
+	static void active_binding_point_TEXTURE_2D(GLuint bpoint);
+	GEO_TBO_FUNC static void active_binding_point_TBO(GLuint bpoint);
+	GEO_SSBO_FUNC static void active_binding_point_SSBO(GLuint bpoint);
 
 	void reset_TEXTURE_2D();
 	GEO_TBO_FUNC void reset_TBO();
 	GEO_SSBO_FUNC void reset_SSBO();
 
-	void bind_TEXTURE_2D(GLuint unit);
-	GEO_TBO_FUNC void bind_TBO(GLuint unit);
-	GEO_SSBO_FUNC void bind_SSBO(GLuint unit);
+	void bind_TEXTURE_2D(GLuint bpoint);
+	GEO_TBO_FUNC void bind_TBO(GLuint bpoint);
+	GEO_SSBO_FUNC void bind_SSBO(GLuint bpoint);
 
 	template <class T> void create_or_update_TEXTURE_2D(
 	    index_t nb, const T* data
@@ -452,7 +453,7 @@ namespace GLUP {
 	static GLint max_TBO_size_;     // in texels.
 	static GLint max_texture_size_; // in texels.
 	static Type default_type_;
-	static GLuint active_unit_;
+	static GLuint active_binding_point_;
     };
 }
 

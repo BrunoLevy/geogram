@@ -1185,29 +1185,29 @@ namespace GEO {
 		cell_imposter_2_bo_, cell_imposter_2_, CELL_IMPOSTER_2_UNIT
 	    );
 	}
-	GLUP::BufferObject::set_program_buffer_unit_by_name(
+	GLUP::BufferObject::set_program_buffer_binding_point_by_name(
 	    program_, "facet_ptr_BO", FACET_PTR_UNIT
 	);
-	GLUP::BufferObject::set_program_buffer_unit_by_name(
+	GLUP::BufferObject::set_program_buffer_binding_point_by_name(
 	    program_, "facet_plane_BO", FACET_PLANE_UNIT
 	);
 	if(eqn1) {
-	    GLUP::BufferObject::set_program_buffer_unit_by_name(
+	    GLUP::BufferObject::set_program_buffer_binding_point_by_name(
 		program_, "cell_eqn_1_BO", CELL_EQN_1_UNIT
 	    );
 	}
 	if(eqn2) {
-	    GLUP::BufferObject::set_program_buffer_unit_by_name(
+	    GLUP::BufferObject::set_program_buffer_binding_point_by_name(
 		program_, "cell_eqn_2_BO", CELL_EQN_2_UNIT
 	    );
 	}
 	if(imposters1) {
-	    GLUP::BufferObject::set_program_buffer_unit_by_name(
+	    GLUP::BufferObject::set_program_buffer_binding_point_by_name(
 		program_, "cell_imposter_1_BO", CELL_IMPOSTER_1_UNIT
 	    );
 	}
 	if(imposters2) {
-	    GLUP::BufferObject::set_program_buffer_unit_by_name(
+	    GLUP::BufferObject::set_program_buffer_binding_point_by_name(
 		program_, "cell_imposter_2_BO", CELL_IMPOSTER_2_UNIT
 	    );
 	}

@@ -425,7 +425,7 @@ namespace GEO {
 	    }
 
 	    /**
-	     * \brief Binds a buffer object to the specified texture unit
+	     * \brief Binds a buffer object to the specified unit
 	     * \details If the buffer object \p bo is uninitialized,
 	     *  create it with the specified vector \p V. Note that if \p bo is
 	     *  initialized then \p V is ignored. One needs to call bo.reset()
@@ -439,12 +439,12 @@ namespace GEO {
 	    template <class T> static void bind_buffer(
 		GLUP::BufferObject& bo, const vector<T>& V, GLuint unit
 	    ) {
-		GLUP::BufferObject::active_unit(unit);
+		GLUP::BufferObject::active_binding_point(unit);
 		if(!bo.initialized()) {
 		    bo.create_or_update(V);
 		}
 		bo.bind();
-		GLUP::BufferObject::active_unit(0);
+		GLUP::BufferObject::active_binding_point(0);
 	    }
 
 	private:
