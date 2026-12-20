@@ -343,7 +343,7 @@ namespace GLUP {
             #define glup_uBuffer usamplerBuffer
             )"
 	    );
-	};
+	}
 
 	if(default_type() == TEXTURE_2D || default_type() == TBO) {
 	    GEO::GLSL::register_GLSL_include_file("GLUP/sampler_buffer_unpack.h",
@@ -378,7 +378,7 @@ namespace GLUP {
 
             )"
 	    );
-	};
+	}
 
 
 	if(default_type() == TEXTURE_2D) {
