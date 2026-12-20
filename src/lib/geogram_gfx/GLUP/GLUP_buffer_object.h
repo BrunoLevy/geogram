@@ -266,21 +266,21 @@ namespace GLUP {
 	static void active_binding_point(GLuint bpoint);
 
 	/**
-	 * \brief Binds this buffer to a bpoint.
+	 * \brief Binds this buffer to a binding point.
 	 * \details Calls active_binding_point(bpoint).
-	 * \param[in] bpoint a bpoint id (either a texture unit or a buffer
+	 * \param[in] bpoint a binding point (either a texture unit or a buffer
 	 *  binding point, depending on default buffer type). If 0, use
 	 *  currently active binding point.
 	 */
 	void bind(GLuint bpoint=0);
 
 	/**
-	 * \brief Sets a program uniform buffer bpoint
-	 * \details \p bpoint is interpreted either as a texture bpoint or a SSBO
+	 * \brief Sets a program uniform buffer binding point
+	 * \details \p bpoint is interpreted either as a texture unit or a SSBO
 	 *  binding point, depending on default_type().
 	 * \param[in] program the OpenGL program id
 	 * \param[in] name a string with the name of the uniform variable
-	 * \param[in] bpoint the bpoint
+	 * \param[in] bpoint the binding point
 	 */
 	static void set_program_buffer_binding_point_by_name(
 	    GLuint program, const char* name, GLuint bpoint

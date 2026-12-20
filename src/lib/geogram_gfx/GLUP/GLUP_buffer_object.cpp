@@ -436,7 +436,6 @@ namespace GLUP {
 	} else if(default_type() == SSBO) {
 	    GEO::GLSL::register_GLSL_include_file("GLUP/buffers.h",
             R"(
-            // #define GLUP_SSBO
             #define GLUP_DECLARE_BUFFER(T,X) \
               layout(std430) readonly buffer X##_BO { T X##_d[]; }; \
               T X(int idx) { return X##_d[idx]; }
