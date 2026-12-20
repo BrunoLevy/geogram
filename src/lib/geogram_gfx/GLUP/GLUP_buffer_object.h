@@ -259,9 +259,9 @@ namespace GLUP {
 	}
 
 	/**
-	 * \brief Selects active bpoint
-	 * \param[in] bpoint a binding point id (either a texture bpoint or
-	 *  a buffer bpoint, depending on default buffer type).
+	 * \brief Selects active binding point
+	 * \param[in] bpoint a binding point id (either a texture unit or
+	 *  a buffer binding point, depending on default buffer type).
 	 */
 	static void active_binding_point(GLuint bpoint);
 
