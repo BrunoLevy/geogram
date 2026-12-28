@@ -70,7 +70,6 @@ int main(int argc, char** argv) {
 
         return(-1);
 #endif
-
         Stopwatch Wtot("Total time");
 
         std::vector<std::string> filenames;
