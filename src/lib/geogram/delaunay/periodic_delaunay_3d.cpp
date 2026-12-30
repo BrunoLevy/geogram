@@ -892,11 +892,8 @@ namespace GEO {
             index_t t_bndry = NO_TETRAHEDRON;
             index_t f_bndry = NO_INDEX;
 
-            vec4 p_lifted = lifted_vertex(v,p);
-
             cavity_.clear();
-
-            bool ok = find_conflict_zone(v,p_lifted,t,t_bndry,f_bndry);
+            bool ok = find_conflict_zone(v,t,t_bndry,f_bndry);
 
             // When in multithreading mode, we cannot allocate memory
             // dynamically and we use a fixed pool. If the fixed pool
@@ -1016,7 +1013,7 @@ namespace GEO {
          * \retval false otherwise
          */
         bool find_conflict_zone(
-            index_t v, const vec4& p, index_t t,
+            index_t v, index_t t,
             index_t& t_bndry, index_t& f_bndry
         ) {
             nb_tets_to_create_ = 0;
@@ -1031,7 +1028,7 @@ namespace GEO {
             // vertices. Such vertices p are characterized by
             // the fact that p is not in conflict with the
             // tetrahedron returned by locate().
-            if(!tet_is_in_conflict(t,v,p)) {
+            if(!tet_is_in_conflict(t,v)) {
                 release_tet(t);
                 return true;
             }
@@ -1051,7 +1048,7 @@ namespace GEO {
             // the correct tetrahedra in the conflict list.
 
             // Determine the conflict list by greedy propagation from t.
-            bool result = find_conflict_zone_iterative(v, p,t);
+            bool result = find_conflict_zone_iterative(v,t);
             t_bndry = t_boundary_;
             f_bndry = f_boundary_;
             return result;
@@ -1063,28 +1060,23 @@ namespace GEO {
          * \details This function detects the neighbors of \p t that are
          *  in the conflict zone and calls itself recursively on them.
          * \param[in] v_in the index of the point to be inserted
-         * \param[in] p_in the point to be inserted
          * \param[in] t_in index of a tetrahedron in the conflict zone
          * \pre The tetrahedron \p t was alredy marked as
          *  conflict (tet_is_in_list(t))
          */
-        bool find_conflict_zone_iterative(
-            index_t v_in, const vec4& p_in, index_t t_in
-        ) {
+        bool find_conflict_zone_iterative(index_t v_in, index_t t_in) {
             geo_debug_assert(owns_tet(t_in));
-            S_.push_back(SFrame(t_in, v_in, p_in));
+            S_.push_back(SFrame(t_in, v_in));
 
             while(S_.size() != 0) {
                 index_t t = S_.rbegin()->t;
                 index_t v = S_.rbegin()->v;
-                vec4    p = S_.rbegin()->p;
                 S_.pop_back();
 
                 geo_debug_assert(owns_tet(t));
 
                 for(index_t lf = 0; lf < 4; ++lf) {
                     index_t v2=v;
-                    vec4 p2=p;
 
                     index_t t2 = tet_adjacent(t, lf);
 
@@ -1094,7 +1086,7 @@ namespace GEO {
 
                         geo_debug_assert(
                             tet_is_marked_as_conflict(t2) ==
-                            tet_is_in_conflict(t2,v2,p2)
+                            tet_is_in_conflict(t2,v2)
                         );
 
                         // If t2 is not in conflict list, then t has a facet
@@ -1119,7 +1111,7 @@ namespace GEO {
 
                     geo_debug_assert(owns_tet(t2));
 
-                    if(!tet_is_in_conflict(t2,v2,p2)) {
+                    if(!tet_is_in_conflict(t2,v2)) {
                         mark_tet_as_neighbor(t2);
                         // If t2 is not in conflict list, then t has a facet
                         // on the border of the conflict zone, and there is
@@ -1128,7 +1120,7 @@ namespace GEO {
                     } else {
                         mark_tet_as_conflict(t2);
                         geo_debug_assert(owns_tet(t2));
-                        S_.push_back(SFrame(t2,v2,p2));
+                        S_.push_back(SFrame(t2,v2));
                         continue;
                     }
 
@@ -1435,13 +1427,10 @@ namespace GEO {
          *  positive orientation.
          * \param[in] t the index of the tetrahedron
          * \param[in] v the index of the point
-         * \param[in] p a pointer to the coordinates of the point
          * \retval true if point \p p is in conflict with tetrahedron \p t
          * \retval false otherwise
          */
-        bool tet_is_in_conflict(index_t t, index_t v, const vec4& p) const {
-
-            geo_argused(p);
+        bool tet_is_in_conflict(index_t t, index_t v) const {
 
             // Lookup tetrahedron vertices
 
@@ -2833,11 +2822,10 @@ namespace GEO {
                     index_t v2 = tet_vertex(t, 2);
                     index_t v3 = tet_vertex(t, 3);
                     for(index_t v = 0; v < nb_vertices(); ++v) {
-                        vec4 p = lifted_vertex(v);
                         if(v == v0 || v == v1 || v == v2 || v == v3) {
                             continue;
                         }
-                        if(tet_is_in_conflict(t, v, p)) {
+                        if(tet_is_in_conflict(t, v)) {
                             ok = false;
                             if(verbose) {
                                 std::cerr << "Tet " << t <<
@@ -2886,29 +2874,14 @@ namespace GEO {
 
             SFrame(
                 index_t t_in,
-                index_t v_in,
-                const vec4& p_in
+                index_t v_in
             ) :
                 t(t_in),
-                v(v_in),
-                p(p_in) {
+                v(v_in) {
             }
 
-            SFrame(
-                const SFrame& rhs
-            ):
-                t(rhs.t),
-                v(rhs.v),
-                p(rhs.p) {
-            }
-
-            SFrame& operator=(const SFrame& rhs) {
-                t = rhs.t;
-                v = rhs.v;
-                p = rhs.p;
-                return *this;
-            }
-
+            SFrame(const SFrame& rhs) = default;
+            SFrame& operator=(const SFrame& rhs) = default;
             index_t t;
             index_t v;
             vec4 p;
@@ -4011,9 +3984,9 @@ namespace GEO {
 	}
 
 	Sign s = PCK::det_4d(
-	    vec4(2.0*(p[0].x-p[1].x), 2.0*(p[0].y-p[1].y), 2.0*(p[0].z-p[1].z), l[0]-l[1]),
-	    vec4(2.0*(p[0].x-p[2].x), 2.0*(p[0].y-p[2].y), 2.0*(p[0].z-p[2].z), l[0]-l[2]),
-	    vec4(2.0*(p[0].x-p[3].x), 2.0*(p[0].y-p[3].y), 2.0*(p[0].z-p[3].z), l[0]-l[3]),
+	    vec4(2.0*(p[0]-p[1]), l[0]-l[1]),
+	    vec4(2.0*(p[0]-p[2]), l[0]-l[2]),
+	    vec4(2.0*(p[0]-p[3]), l[0]-l[3]),
 	    P
 	);
 
