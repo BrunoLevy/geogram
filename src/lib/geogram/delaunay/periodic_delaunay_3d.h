@@ -374,6 +374,25 @@ namespace GEO {
 	bool Laguerre_vertex_is_in_conflict_with_plane(index_t t, vec4 P) const;
 
 	/**
+	 * \brief Tests the position of a Laguerre vertex w.r.t. a plane
+	 * \details The positive side of the plane equation corresponds to
+	 *  what is kept. In other words, the normal vector P.x, P.y, P.z
+	 *  points towards the interior of this ConvexCell. This version uses
+	 *  pre-fetched tetrahedron vertices and pre-computed lifted coordinates.
+	 *  It is useful when the same tetrahedron should be tested with respect
+	 *  to several planes.
+	 * \param[in] v the four vertices indices of the tetrahedron.
+	 * \param[in] p the four vertices of the tetrahedron.
+	 * \param[in] l the lifted coordinates weigh(v[i]) - length2(p[i]).
+	 * \param[in] P the plane equation.
+	 * \retval true if the Laguerre vertex would be clipped by plane P
+	 * \retval false otherwise
+	 */
+	bool Laguerre_vertex_is_in_conflict_with_plane(
+	    index_t v[4], vec3 p[4], double l[4], vec4 P
+	) const;
+
+	/**
 	 * \brief Phase II of periodic boundaries handling
 	 * \details Adds the newly discovered neighbors of
 	 *  the vertices inserted during phase I, back-translated

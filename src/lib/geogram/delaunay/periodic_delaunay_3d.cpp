@@ -3957,7 +3957,24 @@ namespace GEO {
     bool PeriodicDelaunay3d::Laguerre_vertex_is_in_conflict_with_plane(
 	index_t t, vec4 P
     ) const {
+	index_t v[4] = {
+	    cell_vertex(t,0), cell_vertex(t,1),
+	    cell_vertex(t,2), cell_vertex(t,3)
+	};
+	vec3 p[4];
+	double l[4];
+	for(index_t lv=0; lv<4; ++lv) {
+	    if(v[lv] != NO_INDEX) {
+		p[lv] = vertex(v[lv]);
+		l[lv] = weight(v[lv])-length2(p[lv]);
+	    }
+	}
+	return Laguerre_vertex_is_in_conflict_with_plane(v,p,l,P);
+    }
 
+    bool PeriodicDelaunay3d::Laguerre_vertex_is_in_conflict_with_plane(
+	index_t v[4], vec3 p[4], double l[4], vec4 P
+    ) const {
 	// Note: facet orientations and signs follow:
 	// - ConvexCell
 	// - copy_Laguerre_facet_from()
@@ -3975,18 +3992,15 @@ namespace GEO {
 
 	// Particular case, vertex at infinity
 	for(index_t lv=0; lv<4; ++lv) {
-	    if(cell_vertex(t,lv) == NO_INDEX) {
+	    if(v[lv] == NO_INDEX) {
 		index_t li = (lv + 1) % 4; // this vertex is not at infty
 		// li is also the index of a facet with the vertex at infty
 		// as the last vertex (fv[][] was constructed so), so we
 		// are sure that vi, vj, vk are the not at infty
-		index_t vi = cell_vertex(t, li);
-		index_t vj = cell_vertex(t, fv[li][0]);
-		index_t vk = cell_vertex(t, fv[li][1]);
 		geo_debug_assert(fv[li][2] == lv); // we know that l == -1
-		vec3 pi = vertex(vi);
-		vec3 pj = vertex(vj);
-		vec3 pk = vertex(vk);
+		vec3 pi = p[li];
+		vec3 pj = p[fv[li][0]];
+		vec3 pk = p[fv[li][1]];
 		Sign s = PCK::det_3d(
 		    pi-pj,
 		    pi-pk,
@@ -3996,25 +4010,10 @@ namespace GEO {
 	    }
 	}
 
-	index_t v1 = cell_vertex(t,0);
-	index_t v2 = cell_vertex(t,1);
-	index_t v3 = cell_vertex(t,2);
-	index_t v4 = cell_vertex(t,3);
-
-	vec3 p1 = vertex(v1);
-	vec3 p2 = vertex(v2);
-	vec3 p3 = vertex(v3);
-	vec3 p4 = vertex(v4);
-
-	double l1 = weight(v1) - length2(p1);
-	double l2 = weight(v2) - length2(p2);
-	double l3 = weight(v3) - length2(p3);
-	double l4 = weight(v4) - length2(p4);
-
 	Sign s = PCK::det_4d(
-	    vec4(2.0*(p1.x-p2.x), 2.0*(p1.y-p2.y), 2.0*(p1.z-p2.z), l1-l2),
-	    vec4(2.0*(p1.x-p3.x), 2.0*(p1.y-p3.y), 2.0*(p1.z-p3.z), l1-l3),
-	    vec4(2.0*(p1.x-p4.x), 2.0*(p1.y-p4.y), 2.0*(p1.z-p4.z), l1-l4),
+	    vec4(2.0*(p[0].x-p[1].x), 2.0*(p[0].y-p[1].y), 2.0*(p[0].z-p[1].z), l[0]-l[1]),
+	    vec4(2.0*(p[0].x-p[2].x), 2.0*(p[0].y-p[2].y), 2.0*(p[0].z-p[2].z), l[0]-l[2]),
+	    vec4(2.0*(p[0].x-p[3].x), 2.0*(p[0].y-p[3].y), 2.0*(p[0].z-p[3].z), l[0]-l[3]),
 	    P
 	);
 
@@ -4060,29 +4059,41 @@ namespace GEO {
 		if(thread0->tet_is_free(t)) {
 		    return;
 		}
+
+		Numeric::uint16 conflict_bits = 0;
+		Numeric::uint16 non_conflict_bits = 0;
+
+		index_t v[4] = {
+		    cell_vertex(t,0), cell_vertex(t,1),
+		    cell_vertex(t,2), cell_vertex(t,3)
+		};
+		vec3 p[4];
+		double l[4];
+		for(index_t lv=0; lv<4; ++lv) {
+		    if(v[lv] != NO_INDEX) {
+			p[lv] = vertex(v[lv]);
+			l[lv] = weight(v[lv])-length2(p[lv]);
+		    }
+		}
+
 		for(index_t k=0; k<6; ++k) {
 		    bool conflict = Laguerre_vertex_is_in_conflict_with_plane(
-			t, cube_face[k]
+			v, p, l, cube_face[k]
 		    );
-		    for(index_t lv=0; lv<4; ++lv) {
-			index_t v = cell_vertex(t,lv);
-			if(v == NO_INDEX) {
-			    continue;
-			}
-			if(conflict) {
-			    // set 'conflict' bit k
-			    Lag_cell_status[v].fetch_or(
-				Numeric::uint16(1u << k),
-				std::memory_order_relaxed
-			    );
-			} else {
-			    // reset 'all conflict' bit k
-			    Lag_cell_status[v].fetch_and(
-				Numeric::uint16(~(1u << (k+6))),
-				std::memory_order_relaxed
-			    );
-			}
+		    conflict_bits     |= (Numeric::uint16( conflict) <<  k   );
+		    non_conflict_bits |= (Numeric::uint16(!conflict) << (k+6));
+		}
+		for(index_t lv=0; lv<4; ++lv) {
+		    index_t v = cell_vertex(t,lv);
+		    if(v == NO_INDEX) {
+			continue;
 		    }
+		    Lag_cell_status[v].fetch_or(
+			conflict_bits, std::memory_order_relaxed
+		    ); // 0..5 : 'conflict' bits
+		    Lag_cell_status[v].fetch_and(
+			~non_conflict_bits, std::memory_order_relaxed
+		    ); // 6..11: 'all conflict' bits
 		}
 	    }
 	    );
