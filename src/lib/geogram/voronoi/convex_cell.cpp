@@ -182,7 +182,7 @@ namespace VBW {
         plane_eqn_[0] = make_vec4(0,0,0,0);
 
         // Offset for the 6 bounding box plane equations.
-        // Here they come first (offset is zero).
+        // Here they come first (offset is 1 for vertex at infinity).
         index_t boff = 1;
 
         // The equations of the six faces of the bounding box.

@@ -54,7 +54,7 @@
 
 // TODO:
 //  - S0: OK
-//  - H1: OK (try to use two imposters for 2-sheeted patches)
+//  - H1: OK
 //  - H2: tighter imposters
 //  - S3: tighter imposters if possible: (shrunk tets, we can probably restrain)
 //

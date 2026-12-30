@@ -226,6 +226,32 @@ namespace GEO {
         }
 
     private:
+
+#ifdef GARGANTUA
+	#ifdef GEO_COMPILER_GCC_FAMILY
+	    typedef __uint128_t halfedge_key;
+	    static halfedge_key make_halfedge_key(index_t v1, index_t v2) {
+		return (halfedge_key(v1+1) << 64) | halfedge_key(v2+1);
+	    }
+	#else
+	    struct halfedge_key {
+		index_t v1;
+		index_t v2;
+		bool operator==(const halfedge_key& rhs) const {
+		    return (v1 == rhs.v1) && (v2 == rhs.v2);
+		}
+	    };
+	    static halfedge_key make_halfedge_key(index_t v1, index_t v2) {
+		return halfedge_key{v1+1,v2+2};
+	    }
+	#endif
+#else
+	typedef Numeric::uint64 halfedge_key;
+	static halfedge_key make_halfedge_key(index_t v1, index_t v2) {
+	    return (halfedge_key(v1+1) << 32) | halfedge_key(v2+1);
+	}
+#endif
+
         static constexpr index_t        MAX_H = 1033;
         static constexpr local_index_t  END_OF_LIST = 255;
         static constexpr index_t        MAX_F = 128;
@@ -258,13 +284,7 @@ namespace GEO {
             do {
                 if(h2t_[cur] == END_OF_LIST) {
                     h2t_[cur] = f;
-#ifdef GARGANTUA
-                    h2v_[cur][0] = v1;
-                    h2v_[cur][1] = v2;
-#else
-                    h2v_[cur] = (Numeric::uint64(v1+1) << 32) |
-                        Numeric::uint64(v2+1);
-#endif
+		    h2v_[cur] = make_halfedge_key(v1,v2);
                     CAVITY_STATS(++stats_set_[cnt];)
                         return;
                 }
@@ -281,61 +301,48 @@ namespace GEO {
          * \return the local facet index.
          */
         local_index_t get_vv2t(index_t v1, index_t v2) const {
-#ifndef GARGANTUA
-            Numeric::uint64 K = (Numeric::uint64(v1+1) << 32) |
-                Numeric::uint64(v2+1);
-#endif
+	    halfedge_key K = make_halfedge_key(v1,v2);
             CAVITY_STATS(index_t cnt = 0;)
-                index_t h = hash(v1,v2);
+            index_t h = hash(v1,v2);
             index_t cur = h;
             do {
-#ifdef GARGANTUA
-                if((h2v_[cur][0] == v1) && (h2v_[cur][1] == v2)) {
-#else
-                    if(h2v_[cur] == K) {
-#endif
-                        CAVITY_STATS(++stats_get_[cnt];)
-                            return h2t_[cur];
-                    }
-                    cur = (cur+1)%MAX_H;
-                    CAVITY_STATS(++cnt;)
-                        } while(cur != h);
-                geo_assert_not_reached;
-            }
+		if(h2v_[cur] == K) {
+		    CAVITY_STATS(++stats_get_[cnt];)
+		    return h2t_[cur];
+                }
+		cur = (cur+1)%MAX_H;
+		CAVITY_STATS(++cnt;)
+	    } while(cur != h);
+	    geo_assert_not_reached;
+	}
 
-            /** \brief Hash index to local facet id. */
-            local_index_t  h2t_[MAX_H];
+	/** \brief Hash index to local facet id. */
+	local_index_t  h2t_[MAX_H];
 
-            /** \brief Hash index to global vertex id. */
-#ifdef GARGANTUA
-            index_t h2v_[MAX_H][2];
-#else
-            Numeric::uint64 h2v_[MAX_H];
-#endif
+	/** \brief Hash index to global vertex id. */
+	halfedge_key h2v_[MAX_H];
 
-            /** \brief Number of facets. */
-            index_t nb_f_;
+	/** \brief Number of facets. */
+	index_t nb_f_;
 
-            /** \brief Local facet index to tetrahedra index. */
-            index_t tglobal_[MAX_F];
+	/** \brief Local facet index to tetrahedra index. */
+	index_t tglobal_[MAX_F];
 
-            /** \brief Local facet index to facet on border index. */
-            index_t boundary_f_[MAX_F];
+	/** \brief Local facet index to facet on border index. */
+	index_t boundary_f_[MAX_F];
 
-            /** \brief Local facet index to three global vertex indices. */
-            index_t f2v_[MAX_F][3];
+	/** \brief Local facet index to three global vertex indices. */
+	index_t f2v_[MAX_F][3];
 
+	/**
+	 * \brief True if the structure is correct, false
+	 *  otherwise, if capacity was exceeded.
+	 */
+	bool OK_;
 
-            /**
-             * \brief True if the structure is correct, false
-             *  otherwise, if capacity was exceeded.
-             */
-            bool OK_;
-
-            CAVITY_STATS(mutable index_t stats_set_[MAX_H];)
-                CAVITY_STATS(mutable index_t stats_get_[MAX_H];)
-                };
-
-    }
+	CAVITY_STATS(mutable index_t stats_set_[MAX_H];)
+	CAVITY_STATS(mutable index_t stats_get_[MAX_H];)
+    };
+}
 
 #endif

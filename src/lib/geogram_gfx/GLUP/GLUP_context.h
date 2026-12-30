@@ -1349,7 +1349,7 @@ namespace GLUP {
         /**
          * \brief Gets a pointer to the representation of a uniform
          *  state variable in host memory from its (unqualified) name.
-         * \param[in] name the name of the variable, without the suffix
+         * \param[in] name the name of the variable, without the prefix
          *   "GLUPStateBlock."
          * \return a pointer to where the variable is represented in
          *  client side.
