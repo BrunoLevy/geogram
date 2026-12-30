@@ -257,8 +257,7 @@ namespace GEO {
         static constexpr index_t        MAX_F = 128;
 
         /**
-         * \brief Computes the hash code associated with an oriented
-         *  edge.
+         * \brief Computes the hash code associated with an oriented edge.
          * \param[in] v1 , v2 the global indices of the two vertices
          * \return the hash code, in 0 .. MAX_H -1
          */
@@ -270,33 +269,29 @@ namespace GEO {
         }
 
         /**
-         * \brief Sets the local facet associated with an oriented
-         *  edge.
+         * \brief Sets the local facet associated with an oriented edge.
          * \param[in] v1 , v2 the global indices of the two vertices
          * \param[in] f the local face index.
          */
-        void set_vv2t(
-            index_t v1, index_t v2, local_index_t f
-        ) {
+        void set_vv2t(index_t v1, index_t v2, local_index_t f) {
             CAVITY_STATS(index_t cnt = 0;)
-                index_t h = hash(v1,v2);
+            index_t h = hash(v1,v2);
             index_t cur = h;
             do {
                 if(h2t_[cur] == END_OF_LIST) {
                     h2t_[cur] = f;
 		    h2v_[cur] = make_halfedge_key(v1,v2);
                     CAVITY_STATS(++stats_set_[cnt];)
-                        return;
+                    return;
                 }
                 cur = (cur+1)%MAX_H;
                 CAVITY_STATS(++cnt;)
-                    } while(cur != h);
+            } while(cur != h);
             OK_ = false;
         }
 
         /**
-         * \brief gets the local facet associated with an oriented
-         *  edge.
+         * \brief gets the local facet associated with an oriented edge.
          * \param[in] v1 , v2 the global indices of the two vertices
          * \return the local facet index.
          */
@@ -306,7 +301,10 @@ namespace GEO {
             index_t h = hash(v1,v2);
             index_t cur = h;
             do {
-		if(h2v_[cur] == K) {
+		// testing h2t_[cur] != END_OF_LIST first is not necessary,
+		// it is an optimization that avoids the more costly test
+		// on the key.
+		if(h2t_[cur] != END_OF_LIST && h2v_[cur] == K) {
 		    CAVITY_STATS(++stats_get_[cnt];)
 		    return h2t_[cur];
                 }
@@ -317,7 +315,7 @@ namespace GEO {
 	}
 
 	/** \brief Hash index to local facet id. */
-	local_index_t  h2t_[MAX_H];
+	local_index_t h2t_[MAX_H];
 
 	/** \brief Hash index to global vertex id. */
 	halfedge_key h2v_[MAX_H];
