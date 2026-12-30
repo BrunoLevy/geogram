@@ -305,15 +305,6 @@ namespace {
         );
     }
 
-    inline double max3(double x1, double x2, double x3) {
-        return std::max(x1,std::max(x2,x3));
-    }
-
-    inline double min3(double x1, double x2, double x3) {
-        return std::min(x1,std::min(x2,x3));
-    }
-
-
     // https://tavianator.com/fast-branchless-raybounding-box-intersections/
     // https://tavianator.com/fast-branchless-raybounding-box-intersections-part-2-nans/
     // http://www.flipcode.com/archives/SSE_RayBox_Intersection_Test.shtml
@@ -349,18 +340,8 @@ namespace {
         // The intersection between [q1,q2] and the slab {xmin <= x <= xmax} is
         //  the set of points {q1 + t(q2-q1)} where t in Ix
 
-        // Q: what does it do if one of the fracs is zero ?
-        //   normally the tests with inf do what they should
-        //   (to be tested)
-
-        double tx1 = dirinv.x*(box.xyz_min[0] - q1.x);
-        double tx2 = dirinv.x*(box.xyz_max[0] - q1.x);
-
-        double ty1 = dirinv.y*(box.xyz_min[1] - q1.y);
-        double ty2 = dirinv.y*(box.xyz_max[1] - q1.y);
-
-        double tz1 = dirinv.z*(box.xyz_min[2] - q1.z);
-        double tz2 = dirinv.z*(box.xyz_max[2] - q1.z);
+        double tmin = Numeric::min_float64();
+        double tmax = Numeric::max_float64();
 
         // now compute the intersection of the three intervals
         //      Ix /\ Iy /\ Iz
@@ -369,11 +350,17 @@ namespace {
         // it starts at the maximum of the left bounds of the 3 intervals
         // it stops at the minimum of the right bounds of the 3 intervals
 
-        double tmin =
-            max3(std::min(tx1,tx2), std::min(ty1,ty2), std::min(tz1,tz2));
-
-        double tmax =
-            min3(std::max(tx1,tx2), std::max(ty1,ty2), std::max(tz1,tz2));
+        for(coord_index_t c = 0; c < 3; ++c) {
+            double t1 = dirinv[c]*(box.xyz_min[c] - q1[c]);
+            double t2 = dirinv[c]*(box.xyz_max[c] - q1[c]);
+            // If the ray is parallel to the slab and its origin is on one of
+            // the two planes, then t1 or t2 is inf*0 = NaN. Such a ray stays
+            // in the (closed) slab, that does not restrict [tmin,tmax].
+            if(!std::isnan(t1) && !std::isnan(t2)) {
+                tmin = std::max(tmin, std::min(t1,t2));
+                tmax = std::min(tmax, std::max(t1,t2));
+            }
+        }
 
         // There is no intersection if the interval is empty (tmin > tmax)
         // or if the interval is outside [0,T]
