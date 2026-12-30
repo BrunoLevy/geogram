@@ -117,7 +117,8 @@ namespace GEO {
         /**
          * \brief Inserts a new boundary facet in the structure.
          * \param[in] tglobal global tetrahedron index
-         * \param[in] boundary_f index of the facet that is on the boundary
+         * \param[in] boundary_f in 0..3, local index of the facet of
+	 *  \p tglobal that is on the boundary
          * \param[in] v0 , v1 , v2 the three vertices of the facet that
          *  is on the boundary
          */
@@ -210,7 +211,7 @@ namespace GEO {
 
         /**
          * \brief Gets the neighbors of a facet.
-         * \param[in] f a facet
+         * \param[in] f a facet.
          * \param[out] t0 , t1 , t2 the global tetrahedron
          *  indices that correspond to the neighbors of \p f.
          */
