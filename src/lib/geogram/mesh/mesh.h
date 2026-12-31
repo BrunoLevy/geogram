@@ -1372,11 +1372,16 @@ namespace GEO {
          * \param[in] nb_facets number of facets to create
          * \param[in] nb_vertices_per_polygon number of vertices
          *   in each facet
-         * \return the index of the first facet
+         * \return the index of the first facet, or the current facet count
+         *   if no facets are created
          */
         index_t create_facets(
             index_t nb_facets, index_t nb_vertices_per_polygon
         ) {
+            if(nb_facets == 0) {
+                return nb();
+            }
+
             if(nb_vertices_per_polygon != 3) {
                 is_not_simplicial();
             }

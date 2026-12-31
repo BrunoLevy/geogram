@@ -246,6 +246,15 @@ int main(int argc, char** argv) {
 	   );
        }
 
+       // Empty batches must preserve the mesh representation and counts.
+       const index_t nb_facets = M.facets.nb();
+       const index_t nb_corners = M.facet_corners.nb();
+       const bool are_simplices = M.facets.are_simplices();
+       geo_assert(M.facets.create_quads(0) == nb_facets);
+       geo_assert(M.facets.are_simplices() == are_simplices);
+       geo_assert(M.facets.nb() == nb_facets);
+       geo_assert(M.facet_corners.nb() == nb_corners);
+
        if(filenames.size() == 2) {
 	   mesh_save(M, filenames[1]);
        }
