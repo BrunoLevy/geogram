@@ -276,7 +276,10 @@ namespace GEO {
 	cells_[CELL_TYPE_H2].set_color({1.0, 0.0, 1.0});
 	cells_[CELL_TYPE_S3].set_color({1.0, 0.0, 0.0});
 	for(index_t c=0; c<4; ++c) {
-	    cells_build_[c].resize(MAX_THREADS, MixedComplexCells(*this));
+	    cells_build_[c].reserve(MAX_THREADS);
+	    for(index_t j=0; j<MAX_THREADS; ++j) {
+		cells_build_[c].emplace_back(*this);
+	    }
 	}
 
 	// Create an interesting shape to have something to see
