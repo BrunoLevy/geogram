@@ -73,7 +73,9 @@ jobs:
       - name: Tests (Linux/MacOs)
         run: |
           build/${{ env.platform }}/tests/runpybot.sh \
-          --include=daily_valgrind --include=daily_valgrind_${{matrix.options}} \
+          --include=daily --include=daily_${{matrix.options}} \
+          --include=daily_${{matrix.tool}} \
+          --include=daily_${{matrix.tool}}_${{matrix.options}} \
           --with-${{ matrix.tool }} tests/
 
 #####################################################################
