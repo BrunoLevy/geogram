@@ -96,8 +96,12 @@ namespace GEO {
      *  of the structuring element.
      * \param[in] to a pointer to the target pixel at the center of
      *  the structuring element.
+     * \param[in] dest an optional pointer to the image that \p to
+     *  belongs to. It is used for additional checks in debug mode
      */
-    void convolve(Memory::byte* from, Memory::byte* to) const;
+    void convolve(
+	Memory::byte* from, Memory::byte* to, Image* dest = nullptr
+    ) const;
 
     /**
      * \brief Computes the convolution at a given pixel.
@@ -109,7 +113,8 @@ namespace GEO {
     inline void convolve(int x, int y, Image* target_img) const {
         int pixel_base = ((x + int(width_) * y) * int(bytes_per_pixel_));
         convolve(
-            base_mem_ + pixel_base, target_img->base_mem() + pixel_base
+            base_mem_ + pixel_base, target_img->base_mem() + pixel_base,
+	    target_img
         );
     }
 

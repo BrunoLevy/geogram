@@ -615,6 +615,18 @@ namespace GEO {
             index_t size_x, index_t size_y=1, index_t size_z=1
         );
 
+
+	/**
+	 * \brief Tests whether a given address belongs to the memory zone
+	 *  allocated by the image
+	 * \param[in] p an addess
+	 * \retval true if p points to image data
+	 * \retval false otherwise
+	 */
+	bool address_is_in_image(Memory::pointer p) const {
+	    return p >= base_mem_ && p < base_mem_ + bytes();
+	}
+
     protected:
         ColorEncoding color_encoding_;
         ComponentEncoding component_encoding_;

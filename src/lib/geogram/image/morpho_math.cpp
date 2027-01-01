@@ -63,23 +63,28 @@ namespace GEO {
     }
 
     void StructuringElement::convolve(
-        Memory::byte* from, Memory::byte* to
+        Memory::byte* from, Memory::byte* to, Image* destination
     ) const {
+	geo_debug_assert(bytes_per_pixel_ <= 4);
         if(has_value(from, bytes_per_pixel_)) {
             for(size_t i=0; i<bytes_per_pixel_; i++) {
+		geo_debug_assert(source_->address_is_in_image(from+i));
+		geo_debug_assert(
+		    destination == nullptr ||
+		    destination->address_is_in_image(to+i)
+		);
                 to[i] = from[i];
             }
         } else {
-            int rgb[4];
+            int rgb[4] = {0,0,0,0};
             int nb_neigh = 0;
-            rgb[0] = 0;
-            rgb[1] = 0;
-            rgb[2] = 0;
-            rgb[3] = 0;
 
             for(index_t i=0; i<offset_.size(); i++) {
                 for(size_t j=0; j<bytes_per_pixel_; j++) {
                     rgb[j] += (from + offset_[i])[j];
+		    geo_debug_assert(
+			source_->address_is_in_image(from+offset_[i]+j)
+		    );
                 }
                 if(has_value(from + offset_[i], bytes_per_pixel_)) {
                     nb_neigh++;
@@ -91,9 +96,12 @@ namespace GEO {
             }
 
             for(size_t j=0; j<bytes_per_pixel_; j++) {
+		geo_debug_assert(
+		    destination == nullptr ||
+		    destination->address_is_in_image(to+j)
+		);
                 to[j] = Memory::byte(rgb[j] / nb_neigh);
             }
-
         }
     }
 
@@ -149,6 +157,10 @@ namespace GEO {
             for(index_t y=R; y<height_ - R; ++y) {
                 Memory::byte* from = from_line + line_offset;
                 Memory::byte* to   = to_line   + line_offset;
+
+		geo_debug_assert(target_->address_is_in_image(from));
+		geo_debug_assert(tmp->address_is_in_image(to));
+
                 for(index_t x=R; x<width_ - R; ++x) {
                     from += bytes_per_pixel_;
                     to   += bytes_per_pixel_;
