@@ -162,9 +162,9 @@ namespace GEO {
 		geo_debug_assert(tmp->address_is_in_image(to));
 
                 for(index_t x=R; x<width_ - R; ++x) {
+		    str.convolve(from, to);
                     from += bytes_per_pixel_;
                     to   += bytes_per_pixel_;
-                    str.convolve(from, to);
                 }
                 from_line += bytes_per_line_;
                 to_line   += bytes_per_line_;
