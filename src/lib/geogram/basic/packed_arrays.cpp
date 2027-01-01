@@ -232,9 +232,21 @@ namespace GEO {
                 index_t nb_in_ZV =
                     (array_size > Z1_block_size_) ?
                     array_size - Z1_block_size_ : 0;
-                ZV_[array_index] = (index_t*) realloc(
-                    ZV_[array_index], sizeof(index_t) * nb_in_ZV
-                );
+		size_t new_size = sizeof(index_t) * nb_in_ZV;
+		if(new_size == 0) {
+		    // realloc() with size 0 depends on standard (may still
+		    // want to return a different address that could be used
+		    // as a key), hence it is not recommended, so I call
+		    // free() directly if new size is zero. Note that if
+		    // previous size was zero already, calling free() with
+		    // a null pointer is OK (and does nothing)
+		    free(ZV_[array_index]);
+		    ZV_[array_index] = nullptr;
+		} else {
+		    ZV_[array_index] = (index_t*) realloc(
+			ZV_[array_index], new_size
+		    );
+		}
             }
         }
         if(lock) {
