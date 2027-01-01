@@ -282,6 +282,39 @@ namespace GEO {
             Thread::set_current(thread);
         }
 
+        /**
+         * \brief Makes a thread the current one of a system thread for a scope
+         * \details The previous current thread is restored at the end of the
+         *   scope, also after an exception. Used by the ThreadManagers that run
+         *   threads in system threads that outlive them, such as the caller of
+         *   run_threads() or the threads of a pool. Without it Thread::current()
+         *   points to a deleted object once the ThreadGroup is gone.
+         */
+        class CurrentThreadScope {
+        public:
+            /**
+             * \param[in] thread the thread that is executed in the scope
+             */
+            explicit CurrentThreadScope(Thread* thread) :
+                previous_(Thread::current()) {
+                set_current_thread(thread);
+            }
+
+            /** \brief Restores the previous current thread */
+            ~CurrentThreadScope() {
+                set_current_thread(previous_);
+            }
+
+            /** \brief Forbids copy */
+            CurrentThreadScope(const CurrentThreadScope&) = delete;
+
+            /** \brief Forbids copy */
+            CurrentThreadScope& operator=(const CurrentThreadScope&) = delete;
+
+        private:
+            Thread* previous_;
+        };
+
         /** ThreadManager destructor */
         ~ThreadManager() override;
     };

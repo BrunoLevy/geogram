@@ -236,7 +236,7 @@ namespace {
             for(int i = 0; i < int(threads.size()); i++) {
                 index_t ii = index_t(i);
                 set_thread_id(threads[ii],ii);
-                set_current_thread(threads[ii]);
+                CurrentThreadScope scope(threads[ii]);
                 threads[ii]->run();
             }
         }
@@ -282,7 +282,7 @@ namespace {
                         for (std::size_t i = tbb_range.begin(); i < tbb_range.end(); ++i) {
                             index_t ii = static_cast<index_t>(i);
                             set_thread_id(threads[ii],ii);
-                            set_current_thread(threads[ii]);
+                            CurrentThreadScope scope(threads[ii]);
                             threads[ii]->run();
                         }
                     }
