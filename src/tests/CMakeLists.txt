@@ -20,3 +20,4 @@ add_subdirectory(test_intersection_volume)
 add_subdirectory(test_boolean_ops_cube)
 
 add_subdirectory(test_vertex_contact)
+add_subdirectory(test_ascii_precision)

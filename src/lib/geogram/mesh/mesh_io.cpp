@@ -503,6 +503,8 @@ namespace GEO {
                     << filename << "\'" << std::endl;
                 return false;
             }
+            // Write all the digits, to avoid losing precision
+            out << std::setprecision(17);
 
             bind_attributes(M, ioflags, false);
 
@@ -2221,6 +2223,8 @@ namespace GEO {
             if(!output) {
                 return false;
             }
+            // Write all the digits, to avoid losing precision
+            output << std::setprecision(17);
             output << "OFF" << std::endl;
 
             /*output << M.vertices.nb() << " "
@@ -2542,6 +2546,8 @@ namespace GEO {
             if(!out) {
                 return false;
             }
+            // Write all the digits, to avoid losing precision
+            out << std::setprecision(17);
             out << "solid geogram" << std::endl;
             for(index_t f = 0; f < M.facets.nb(); ++f) {
                 index_t c1 = M.facets.corners_begin(f);
@@ -2738,6 +2744,8 @@ namespace GEO {
                     << std::endl;
                 return false;
             }
+            // Write all the digits, to avoid losing precision
+            out << std::setprecision(17);
 
             Attribute<double> normal;
             normal.bind_if_is_defined(M.vertices.attributes(), "normal");
@@ -2881,6 +2889,8 @@ namespace GEO {
                     << filename << "\'" << std::endl;
                 return false;
             }
+            // Write all the digits, to avoid losing precision
+            out << std::setprecision(17);
             if(M.vertices.dimension() != 3) {
                 Logger::err("I/O")
                     << "invalid dimension for pts file format"
@@ -3152,6 +3162,8 @@ namespace GEO {
             if(!out) {
                 return false;
             }
+            // Write all the digits, to avoid losing precision
+            out << std::setprecision(17);
             vector<double> P(dimension_);
             if(M.cells.are_simplices()) {
                 out << M.vertices.nb() << " vertices" << std::endl;
