@@ -4057,16 +4057,23 @@ namespace GEO {
 		    non_conflict_bits |= (Numeric::uint16(!conflict) << (k+6));
 		}
 		for(index_t lv=0; lv<4; ++lv) {
-		    index_t v = cell_vertex(t,lv);
-		    if(v == NO_INDEX) {
+		    index_t vi = cell_vertex(t,lv);
+		    if(vi == NO_INDEX) {
 			continue;
 		    }
-		    Lag_cell_status[v].fetch_or(
-			conflict_bits, std::memory_order_relaxed
-		    ); // 0..5 : 'conflict' bits
-		    Lag_cell_status[v].fetch_and(
-			~non_conflict_bits, std::memory_order_relaxed
-		    ); // 6..11: 'all conflict' bits
+
+		    // 0..5 : 'conflict' bits
+		    Lag_cell_status[vi].fetch_or(
+			conflict_bits,
+			std::memory_order_relaxed
+		    );
+
+                    // 6..11: 'all conflict' bits
+		    Lag_cell_status[vi].fetch_and(
+			// Note: cast needed because ~(uint16) promotes to int
+			Numeric::uint16(~non_conflict_bits),
+			std::memory_order_relaxed
+		    );
 		}
 	    }
 	    );
