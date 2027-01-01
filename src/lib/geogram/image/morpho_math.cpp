@@ -65,6 +65,7 @@ namespace GEO {
     void StructuringElement::convolve(
         Memory::byte* from, Memory::byte* to, Image* destination
     ) const {
+	geo_argused(destination);
 	geo_debug_assert(bytes_per_pixel_ <= 4);
         if(has_value(from, bytes_per_pixel_)) {
             for(size_t i=0; i<bytes_per_pixel_; i++) {
