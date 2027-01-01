@@ -157,10 +157,7 @@ namespace GEO {
                 from_line += bytes_per_line_;
                 to_line   += bytes_per_line_;
             }
-            Memory::copy(
-                target_->base_mem(), tmp->base_mem(),
-                target_->bytes()
-            );
+            Memory::copy(target_->base_mem(), tmp->base_mem(), target_->bytes());
         }
     }
 }
