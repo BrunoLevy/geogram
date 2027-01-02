@@ -70,6 +70,18 @@ example019.scad
 example020.scad
     Run Test
 
+example021.scad
+    Run Test
+
+example022.scad
+    Run Test
+
+example023.scad
+    Run Test
+
+example024.scad
+    Run Test
+
 *** Keywords ***
 Run Test
     [Arguments]    ${input_name}=${TEST NAME}    @{options}

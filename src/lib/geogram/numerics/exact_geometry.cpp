@@ -312,7 +312,7 @@ namespace GEO {
             // and the triangulation then depends on the order of insertion.
             // With a single double (even with correct rounding) it happens
             // for points that are still well separated.
-            constexpr index_t nb_terms = 3;
+            constexpr index_t nb_terms = 4;
 
             expansion_nt num = geo_sqr(x) + geo_sqr(y);
             expansion_nt denom = geo_sqr(w);
