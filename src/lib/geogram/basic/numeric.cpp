@@ -51,7 +51,8 @@ namespace GEO {
 
     namespace Numeric {
 
-        static std::mt19937_64 random_engine;
+        // One per thread: CDT_2d and others draw numbers in parallel loops.
+        static thread_local std::mt19937_64 random_engine;
 
         bool is_nan(float32 x) {
 #ifdef GEO_COMPILER_MSVC
