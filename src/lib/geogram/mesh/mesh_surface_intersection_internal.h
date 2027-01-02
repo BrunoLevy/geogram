@@ -246,7 +246,7 @@ namespace GEO {
                 TriangleRegion R1,R2;  //   triangle regions
             } sym;
 #ifndef GEOGRAM_USE_EXACT_NT
-            double l; // precomputed approximated (p[u]^2 + p[v]^2) / p.w^2
+            expansion_nt l; // precomputed (p[u]^2 + p[v]^2) / p.w^2
 #endif
         };
 

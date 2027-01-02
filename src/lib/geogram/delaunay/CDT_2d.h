@@ -1681,16 +1681,6 @@ namespace GEO {
          */
         void save(const std::string& filename) const override;
 
-	/**
-	 * \brief Gets the (correctly rounded) squared length
-	 * \param[in] x , y , w the homogeneous coordinate of the
-	 *   point, as expansion_nt
-	 * \return the squared length \f$ (x^2 + y^2) / w^2 \f$
-	 */
-	static double squared_length(
-	    const expansion_nt& x, const expansion_nt& y, const expansion_nt& w
-	);
-
     protected:
 
 	/**
@@ -1733,7 +1723,7 @@ namespace GEO {
     protected:
         vector<ExactPoint> point_;
 #ifndef GEOGRAM_USE_EXACT_NT
-        vector<double> length_;
+        vector<expansion_nt> length_;
 #endif
         vector<index_t> id_;
         vector<index_t> cnstr_operand_bits_;

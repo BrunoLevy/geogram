@@ -21,3 +21,4 @@ add_subdirectory(test_boolean_ops_cube)
 
 add_subdirectory(test_vertex_contact)
 add_subdirectory(test_ascii_precision)
+add_subdirectory(test_coplanar_facets)
