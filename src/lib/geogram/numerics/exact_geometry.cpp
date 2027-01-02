@@ -43,6 +43,10 @@
 #include <geogram/numerics/PCK.h>
 #include <geogram/basic/logger.h>
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
 namespace GEO {
 
 
@@ -251,10 +255,83 @@ namespace GEO {
             return Sign(p1.w.sign()*p2.w.sign()*p3.w.sign()*D.sign());
         }
 
+        /**
+         * \brief Extracts the double nearest to the ratio of two expansions
+         * \details The result only depends on the value of the ratio, not on
+         *  the expansions that represent \p num and \p denom. Midpoints are
+         *  rounded towards negative infinity.
+         * \param[in,out] num the numerator. On exit, what remains to be
+         *  divided, that is, num - result * denom (exact)
+         * \param[in] denom the denominator, positive
+         * \return the double nearest to num / denom
+         */
+        static double extract_nearest_double(
+            expansion_nt& num, const expansion_nt& denom
+        ) {
+            const double inf = std::numeric_limits<double>::infinity();
+            const double d = denom.estimate();
+
+            double q = num.estimate() / d;
+            expansion_nt r = num - denom * q;
+
+            // q is a ratio of estimates, it can be wrong by a couple of ulps
+            double dq = r.estimate() / d;
+            if(q + dq != q) {
+                q += dq;
+                r = num - denom * q;
+                dq = r.estimate() / d;
+            }
+
+            // If the ratio is too close to the midpoint of two doubles for
+            // trusting the estimates, compare it with the midpoints exactly.
+            const double up   = 0.5 * (std::nextafter(q,inf) - q);
+            const double down = 0.5 * (q - std::nextafter(q,-inf));
+            if(::fabs(dq) > 0.998 * std::min(up,down)) {
+                if((r - denom * up).sign() == POSITIVE) {
+                    q = std::nextafter(q,inf);
+                    r = num - denom * q;
+                } else if((r + denom * down).sign() != POSITIVE) {
+                    q = std::nextafter(q,-inf);
+                    r = num - denom * q;
+                }
+            }
+
+            num = r;
+            return q;
+        }
+
+        expansion_nt squared_length_2d(
+            const expansion_nt& x, const expansion_nt& y, const expansion_nt& w
+        ) {
+            // Number of doubles in the result. A rounded squared length is
+            // not a convex function of the point anymore: if the rounding
+            // error is larger than the gap between a point and the segment
+            // that connects two of its neighbors on the paraboloid, then the
+            // point is above the lower convex hull (it is a "hidden" vertex
+            // of a weighted triangulation). Flipping edges cannot remove it,
+            // and the triangulation then depends on the order of insertion.
+            // With a single double (even with correct rounding) it happens
+            // for points that are still well separated.
+            constexpr index_t nb_terms = 3;
+
+            expansion_nt num = geo_sqr(x) + geo_sqr(y);
+            expansion_nt denom = geo_sqr(w);
+            num.optimize();
+            denom.optimize();
+
+            expansion_nt result(extract_nearest_double(num, denom));
+            for(index_t i=1; i<nb_terms && num.sign() != ZERO; ++i) {
+                result += extract_nearest_double(num, denom);
+            }
+            result.optimize();
+            return result;
+        }
+
         Sign incircle_2d_SOS_with_lengths(
             const vec2HE& p0, const vec2HE& p1,
             const vec2HE& p2, const vec2HE& p3,
-            double l0, double l1, double l2, double l3
+            const expansion_nt& l0, const expansion_nt& l1,
+            const expansion_nt& l2, const expansion_nt& l3
         ) {
             static PredicateStats stats("incircle_2d_SOS_with_lengths(vec2HE)");
             stats.log_invoke();
@@ -311,7 +388,8 @@ namespace GEO {
             // sign(W1) * sign(W2) * sign(W3)
 
             // The four approximated li's. It is OK since they will
-            // always have the same value for the same vertex.
+            // always have the same value for the same vertex, and since
+            // they are precise enough (see squared_length_2d()).
             // We do it like that because computing them exactly (and
             // properly propagating the wi^2's) makes expansions
             // overflow/underflow.
@@ -373,11 +451,9 @@ namespace GEO {
             // Exact
             stats.log_exact();
             {
-                // These ones can be computed on the stack even
-                // under MacOSX since they are at most of length 2
-                expansion_nt L1(expansion_nt::DIFF, l0, l3);
-                expansion_nt L2(expansion_nt::DIFF, l1, l3);
-                expansion_nt L3(expansion_nt::DIFF, l2, l3);
+                expansion_nt L1 = l0 - l3;
+                expansion_nt L2 = l1 - l3;
+                expansion_nt L3 = l2 - l3;
                 L1.optimize(); L2.optimize(); L3.optimize();
 
                 vec2HE P1 = p0 - p3;

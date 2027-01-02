@@ -254,24 +254,16 @@ namespace GEO {
         );
 
         /**
-         * \brief Tests whether a point is in the circumscribed circle of
-         *  three other points.
-         * \details If the triangle \p p0 , \p p1 , \p p2 is oriented
-         *  clockwise instead of counter-clockwise, then the result is inversed.
-         * \param[in] p0 , p1 , p2 , p3 the four points,
-         *  in homogeneous coordinates,represented in exact form.
-         * \param[in] l0 , l1 , l2 , l3 the four approximated pre-computed
-         *  lengths li = (xi^2 + yi^2) / wi^2 as double coordinates
-         * \retval POSITIVE if p3 is inside
-         *   the circumscribed circle of p0, p1, p2
-         * \retval NEGATIVE if p3 is outside
-         *  the circumscribed circle of p0, p1, p2
-         * \retval a coherent perturbation otherwise
+         * \brief Gets the squared length of a 2d vector, rounded to an
+         *  expansion of length 3 at most.
+         * \details This is the "height" of a point, to be passed to
+         *  incircle_2d_SOS_with_lengths(). It only depends on the position of
+         *  the point, not on the homogeneous coordinates that represent it.
+         * \param[in] x , y , w the homogeneous coordinates of the vector
+         * \return the squared length \f$ (x^2 + y^2) / w^2 \f$, rounded
          */
-        Sign GEOGRAM_API incircle_2d_SOS_with_lengths(
-            const vec2HE& p0, const vec2HE& p1,
-            const vec2HE& p2, const vec2HE& p3,
-            double l0, double l1, double l2, double l3
+        expansion_nt GEOGRAM_API squared_length_2d(
+            const expansion_nt& x, const expansion_nt& y, const expansion_nt& w
         );
 
         /**
@@ -282,7 +274,7 @@ namespace GEO {
          * \param[in] p0 , p1 , p2 , p3 the four points,
          *  in homogeneous coordinates,represented in exact form.
          * \param[in] l0 , l1 , l2 , l3 the four approximated pre-computed
-         *  lengths li = (xi^2 + yi^2) / wi^2 as double coordinates
+         *  lengths li = (xi^2 + yi^2) / wi^2, see squared_length_2d()
          * \retval POSITIVE if p3 is inside
          *   the circumscribed circle of p0, p1, p2
          * \retval NEGATIVE if p3 is outside
@@ -292,7 +284,30 @@ namespace GEO {
         Sign GEOGRAM_API incircle_2d_SOS_with_lengths(
             const vec2HE& p0, const vec2HE& p1,
             const vec2HE& p2, const vec2HE& p3,
-            double l0, double l1, double l2, double l3
+            const expansion_nt& l0, const expansion_nt& l1,
+            const expansion_nt& l2, const expansion_nt& l3
+        );
+
+        /**
+         * \brief Tests whether a point is in the circumscribed circle of
+         *  three other points.
+         * \details If the triangle \p p0 , \p p1 , \p p2 is oriented
+         *  clockwise instead of counter-clockwise, then the result is inversed.
+         * \param[in] p0 , p1 , p2 , p3 the four points,
+         *  in homogeneous coordinates,represented in exact form.
+         * \param[in] l0 , l1 , l2 , l3 the four approximated pre-computed
+         *  lengths li = (xi^2 + yi^2) / wi^2, see squared_length_2d()
+         * \retval POSITIVE if p3 is inside
+         *   the circumscribed circle of p0, p1, p2
+         * \retval NEGATIVE if p3 is outside
+         *  the circumscribed circle of p0, p1, p2
+         * \retval a coherent perturbation otherwise
+         */
+        Sign GEOGRAM_API incircle_2d_SOS_with_lengths(
+            const vec2HE& p0, const vec2HE& p1,
+            const vec2HE& p2, const vec2HE& p3,
+            const expansion_nt& l0, const expansion_nt& l1,
+            const expansion_nt& l2, const expansion_nt& l3
         );
 
         /**
@@ -315,15 +330,13 @@ namespace GEO {
             const vec2HE& p0, const vec2HE& p1,
             const vec2HE& p2, const vec2HE& p3
         ) {
-            double l0 = (geo_sqr(p0.x) + geo_sqr(p0.y)).estimate() /
-                geo_sqr(p0.w).estimate();
-            double l1 = (geo_sqr(p1.x) + geo_sqr(p1.y)).estimate() /
-                geo_sqr(p1.w).estimate();
-            double l2 = (geo_sqr(p2.x) + geo_sqr(p2.y)).estimate() /
-                geo_sqr(p2.w).estimate();
-            double l3 = (geo_sqr(p3.x) + geo_sqr(p3.y)).estimate() /
-                geo_sqr(p3.w).estimate();
-            return incircle_2d_SOS_with_lengths(p0,p1,p2,p3,l0,l1,l2,l3);
+            return incircle_2d_SOS_with_lengths(
+                p0, p1, p2, p3,
+                squared_length_2d(p0.x, p0.y, p0.w),
+                squared_length_2d(p1.x, p1.y, p1.w),
+                squared_length_2d(p2.x, p2.y, p2.w),
+                squared_length_2d(p3.x, p3.y, p3.w)
+            );
         }
 
         /**

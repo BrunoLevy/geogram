@@ -235,7 +235,7 @@ namespace GEO {
         point_exact = P;
         Numeric::optimize_number_representation(point_exact);
 #ifndef GEOGRAM_USE_EXACT_NT
-	l = ExactCDT2d::squared_length(P[mit->u_], P[mit->v_], P.w);
+        l = PCK::squared_length_2d(P[mit->u_], P[mit->v_], P.w);
 #endif
     }
 
